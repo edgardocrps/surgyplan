@@ -262,6 +262,67 @@ details summary{font-size:12px;font-weight:700;color:var(--accent);margin-top:10
   .hoja{box-shadow:none;margin:0;padding:0;max-width:none;font-size:11.5pt;page-break-after:always;break-after:page}
   .hoja:last-child{page-break-after:auto;break-after:auto}
 }
+/* ======== diseño v1.6 ======== */
+:root{--bg:#eef3f6;--hero:linear-gradient(135deg,#0b4f6c 0%,#0e7490 100%);--shadow:0 1px 2px rgba(16,42,67,.06),0 4px 14px rgba(16,42,67,.07);--r:16px}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0b1216; --hero:linear-gradient(135deg,#0c3346 0%,#0f4c5c 100%); --shadow:none } }
+.top{background:var(--hero);min-height:60px;box-shadow:0 2px 10px rgba(11,79,108,.25)}
+.top h1{font-size:19px;letter-spacing:.01em}
+.top .sub{font-size:11.5px;opacity:.85;margin-top:1px}
+.card{border-radius:var(--r);border-color:transparent;box-shadow:var(--shadow)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .card{border-color:var(--line)} }
+.search{border-radius:14px;border-color:transparent;box-shadow:var(--shadow);margin-top:4px}
+.btn{border-radius:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
+.stat{border:0;border-radius:14px;background:var(--card);box-shadow:var(--shadow);padding:10px 8px 9px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;position:relative;overflow:hidden}
+.stat b{font-size:22px;line-height:1.05;font-weight:800}
+.stat span{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.03em;line-height:1.2}
+.stat:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--sc)}
+.stat b{color:var(--sc)}
+.stat.on{outline:2px solid var(--sc);outline-offset:-2px}
+.st-activos{--sc:var(--accent)}.st-preparacion{--sc:var(--prep)}.st-apto{--sc:var(--ok)}.st-programado{--sc:var(--prog)}.st-operado{--sc:var(--oper)}.st-suspendido{--sc:var(--bad)}
+#patchips .chip{background:transparent;border-color:var(--line);font-size:11.5px;padding:6px 11px}
+#patchips .chip.on{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+.patg{margin:20px 2px 2px;font-size:12px;color:var(--muted);align-items:center}
+.patg:after{content:"";flex:1;height:1px;background:var(--line);margin-left:8px}
+.pcard{border-left:0;padding:14px;margin-top:10px}
+.pc-top{display:flex;gap:11px;align-items:center}
+.av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:.02em}
+.av.prep{background:var(--prep-bg);color:var(--prep)}.av.ok{background:var(--ok-bg);color:var(--ok)}.av.prog{background:var(--prog-bg);color:var(--prog)}.av.oper{background:var(--oper-bg);color:var(--oper)}.av.bad{background:var(--bad-bg);color:var(--bad)}
+.av.xl{width:54px;height:54px;font-size:19px}
+.pc-id{flex:1;min-width:0}
+.pc-id .nm{font-weight:800;font-size:15px;line-height:1.2}
+.pc-id .meta{margin-top:2px}
+.pc-proc{display:flex;gap:6px;align-items:center;margin-top:10px;font-size:13px;font-weight:600}
+.pc-proc svg{width:16px;height:16px;fill:var(--accent);flex:none}
+.pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.pill{font-size:10.5px;font-weight:700;border-radius:20px;padding:3px 9px;background:var(--soft);color:var(--ink);letter-spacing:.02em}
+.pl-valoracion{background:rgba(124,58,237,.12);color:var(--t-val)}.pl-laboratorio{background:rgba(14,116,144,.12);color:var(--t-lab)}
+.pl-imagen{background:rgba(29,78,216,.12);color:var(--t-img)}.pl-material{background:rgba(180,83,9,.13);color:var(--t-mat)}.pl-otro{background:rgba(71,85,105,.13);color:var(--t-otro)}
+.pl-ok{background:var(--ok-bg);color:var(--ok)}
+.pc-obs{margin-top:8px;font-size:12px;font-weight:700;color:var(--bad);background:var(--bad-bg);border-radius:10px;padding:6px 9px}
+.pc-dates{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px;font-size:11.5px;color:var(--muted);font-weight:600}
+.pc-dates span{display:inline-flex;align-items:center;gap:4px}
+.pc-dates svg{width:14px;height:14px;fill:currentColor}
+.pc-dates b{color:var(--ink)}
+.pc-who{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted);font-weight:600;line-height:1.5}
+.pc-who b{color:var(--ink)}
+.nav{background:var(--card);box-shadow:0 -2px 12px rgba(16,42,67,.06);border-top:0}
+.nav button{padding:7px 0 8px;font-size:10.5px}
+.nav .ni{display:grid;place-items:center;width:56px;height:30px;border-radius:16px;transition:background .15s}
+.nav button.on .ni{background:var(--soft)}
+.nav button.on{color:var(--accent)}
+.fab{width:auto;height:54px;padding:0 20px 0 16px;border-radius:27px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;letter-spacing:.03em;background:var(--hero)}
+.fab svg{width:24px;height:24px}
+.head-top{display:flex;gap:12px;align-items:center}
+.head-top .nm{font-size:18px;font-weight:800;line-height:1.2}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.qa button{border:0;background:var(--soft);color:var(--ink);border-radius:14px;padding:11px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10.5px;font-weight:700;cursor:pointer}
+.qa button svg{width:22px;height:22px;fill:var(--accent)}
+.qa button.wa svg{fill:var(--wa)}
+.qa button[disabled]{opacity:.4}
+.sec h2{color:var(--ink);font-size:13px}
+.login{padding-top:calc(env(safe-area-inset-top) + 28px)}
+.login .logo{background:var(--hero);box-shadow:0 8px 24px rgba(11,79,108,.35);width:84px;height:84px;border-radius:24px}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .mt{margin-top:10px}
@@ -288,7 +349,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '1.5';
+const VERSION = '1.6';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -691,7 +752,7 @@ function render(){
 }
 function topbar(v){
   const t = {
-    lista:['SurgyPlan', `CIRUGÍA ELECTIVA · ${S.pacientes.filter(p => ACTIVOS.includes(p.estado)).length} ACTIVOS`],
+    lista:['SurgyPlan', `HOLA, ${String(S.me.nombre || '').split(' ').slice(0, 2).join(' ')} · ${diaSemana(hoyISO())} ${fmtCorta(hoyISO())}`],
     agenda:['AGENDA', 'CALENDARIO DE CIRUGÍAS Y CONSULTAS'], novedades:['NOVEDADES', 'ÚLTIMOS CAMBIOS DE TODOS'], mas:['MÁS', S.me.nombre],
     residentes:['RESIDENTES', `${S.perfiles.length} REGISTRADOS`],
     form:[v.id ? 'EDITAR PACIENTE' : 'NUEVO PACIENTE', ''],
@@ -712,7 +773,7 @@ function topbar(v){
 function navbar(cur){
   const pend = S.me.rol === 'admin' ? S.perfiles.filter(p => !p.aprobado).length : 0;
   const it = [['lista','people','PACIENTES'],['agenda','event','AGENDA'],['novedades','history','NOVEDADES'],['mas','menu','MÁS']];
-  return `<nav class="nav">${it.map(([v, ic, t]) => `<button class="${cur === v ? 'on' : ''}" data-act="tab" data-v="${v}">${icon(ic)}${t}${v === 'mas' && pend ? `<span class="dot">${pend}</span>` : ''}</button>`).join('')}</nav>`;
+  return `<nav class="nav">${it.map(([v, ic, t]) => `<button class="${cur === v ? 'on' : ''}" data-act="tab" data-v="${v}"><span class="ni">${icon(ic)}</span>${t}${v === 'mas' && pend ? `<span class="dot">${pend}</span>` : ''}</button>`).join('')}</nav>`;
 }
 const demoBanner = () => DEMO ? `<div class="demo">MODO DEMO · LOS DATOS SÓLO SE GUARDAN EN ESTE TELÉFONO. CONFIGURA EL SERVIDOR PARA COMPARTIR CON TODOS LOS RESIDENTES.</div>` : '';
 
@@ -768,24 +829,27 @@ function filtrados(){
 function card(p){
   const e = ESTADOS[p.estado] || ESTADOS.preparacion; const ab = S.abMap[p.id] || [];
   const ed = edad(p.fecha_nac);
-  let pl = '';
+  const pills = [];
   if (ab.length){
-    const partes = ORDEN_T.map(t => { const xs = ab.filter(x => x.tipo === t); if (!xs.length) return '';
-      if (t === 'laboratorio' && xs.length > 3) return `${xs.length} LABORATORIOS`;
-      return (t === 'valoracion' ? 'VAL. ' : '') + xs.map(x => x.descripcion).join(', '); }).filter(Boolean);
-    pl = `<div class="pline">FALTA: ${esc(partes.join(' · '))}</div>`;
-  } else if (ACTIVOS.includes(p.estado)) pl = `<div class="pline okl">✓ SIN PENDIENTES</div>`;
-  if (p.observaciones) pl += `<div class="pline" style="color:var(--bad)">⚠ ${esc(p.observaciones.length > 110 ? p.observaciones.slice(0, 110) + '…' : p.observaciones)}</div>`;
+    ORDEN_T.forEach(t => { const xs = ab.filter(x => x.tipo === t); if (!xs.length) return;
+      if (t === 'laboratorio' && xs.length > 2) pills.push(`<span class="pill pl-laboratorio">${xs.length} LABORATORIOS</span>`);
+      else xs.forEach(x => pills.push(`<span class="pill pl-${t}">${esc(t === 'valoracion' ? 'VAL. ' + nomVal(x.descripcion) : x.descripcion)}</span>`)); });
+  } else if (ACTIVOS.includes(p.estado)) pills.push('<span class="pill pl-ok">✓ SIN PENDIENTES</span>');
+  const mi = n => `<svg viewBox="0 0 24 24"><path d="${IC[n]}"/></svg>`;
   const f = [];
-  if (p.fecha_tentativa && p.estado !== 'operado') f.push(`CIRUGÍA: <b>${fmtCorta(p.fecha_tentativa)}</b>`);
-  if (p.proxima_cita && ACTIVOS.includes(p.estado)) { const n = diasHasta(p.proxima_cita); f.push(`CITA: <b style="${n < 0 ? 'color:var(--bad)' : ''}">${fmtCorta(p.proxima_cita)}</b>`); }
-  if (p.cirujano && p.estado !== 'suspendido') f.push(`CIRUJANO: <b>${esc(p.cirujano)}</b>`);
-  return `<button class="card pcard ${e.c}" data-act="abrir" data-id="${p.id}">
-    <div class="r1"><span class="nm">${esc(nombreP(p))}</span><span class="badge ${e.c}">${e.t}</span></div>
-    <div class="meta">${esc(p.cedula || 'SIN C.I.')}${ed !== '' ? ` · ${ed} AÑOS` : ''} · ${esc(p.procedimiento || p.diagnostico || '')}</div>
-    ${pl}${f.length ? `<div class="foot">${f.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
-    <div class="quien" style="margin-top:6px">AGREGADO POR <b>${esc(nombrePerfil(p.created_by))}</b> · ${fmtF(p.created_at)}</div>
-    <div class="quien">ÚLT. ACTUALIZACIÓN: <b>${fmtFH(p.updated_at)}</b> POR <b>${esc(nombrePerfil(p.updated_by || p.created_by))}</b></div></button>`;
+  if (p.fecha_tentativa && p.estado !== 'operado') f.push(`${mi('event')}CX <b>${fmtCorta(p.fecha_tentativa)}</b>`);
+  if (p.proxima_cita && ACTIVOS.includes(p.estado)) { const n = diasHasta(p.proxima_cita); f.push(`${mi('history')}CITA <b style="${n < 0 ? 'color:var(--bad)' : ''}">${fmtCorta(p.proxima_cita)}${n < 0 ? ' · VENCIDA' : ''}</b>`); }
+  if (p.cirujano && p.estado !== 'suspendido') f.push(`${mi('people')}<b>${esc(p.cirujano)}</b>`);
+  const ini = ((p.nombres || '').trim()[0] || '') + ((p.apellidos || '').trim()[0] || '');
+  return `<button class="card pcard" data-act="abrir" data-id="${p.id}">
+    <div class="pc-top"><div class="av ${e.c}">${esc(ini)}</div>
+      <div class="pc-id"><div class="nm">${esc(nombreP(p))}</div><div class="meta">${esc(p.cedula || 'SIN C.I.')}${ed !== '' ? ` · ${ed} AÑOS` : ''}</div></div>
+      <span class="badge ${e.c}">${e.t}</span></div>
+    ${p.procedimiento || p.diagnostico ? `<div class="pc-proc">${mi('clip')}<span>${esc(p.procedimiento || p.diagnostico)}</span></div>` : ''}
+    ${pills.length ? `<div class="pills">${pills.join('')}</div>` : ''}
+    ${p.observaciones ? `<div class="pc-obs">⚠ ${esc(p.observaciones.length > 110 ? p.observaciones.slice(0, 110) + '…' : p.observaciones)}</div>` : ''}
+    ${f.length ? `<div class="pc-dates">${f.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
+    <div class="pc-who">ACTUALIZADO <b>${fmtFH(p.updated_at)}</b> POR <b>${esc(nombrePerfil(p.updated_by || p.created_by))}</b><br>AGREGADO POR <b>${esc(nombrePerfil(p.created_by))}</b> EL ${fmtF(p.created_at)}</div></button>`;
 }
 function listaHTML(){
   const l = filtrados();
@@ -803,11 +867,11 @@ function vLista(){
   const cnt = k => S.pacientes.filter(p => k === 'activos' ? ACTIVOS.includes(p.estado) : p.estado === k).length;
   return `${demoBanner()}
   <div class="search">${icon('search')}<input id="q" data-in="q" type="search" placeholder="BUSCAR NOMBRE, CÉDULA, DIAGNÓSTICO…" value="${esc(S.q)}" autocomplete="off"></div>
-  <div class="chips">${FILTROS.map(([k, t]) => `<button class="chip ${S.filtro === k ? 'on' : ''}" data-act="filtro" data-k="${k}">${t} <b>${cnt(k)}</b></button>`).join('')}</div>
+  <div class="stats">${FILTROS.map(([k, t]) => `<button class="stat st-${k} ${S.filtro === k ? 'on' : ''}" data-act="filtro" data-k="${k}"><b>${cnt(k)}</b><span>${t}</span></button>`).join('')}</div>
   ${patChips()}
   <div class="subfil"><label class="tog"><input type="checkbox" data-chg="mios" ${S.soloMios ? 'checked' : ''}> SÓLO MIS PACIENTES</label></div>
   <div id="plist">${listaHTML()}</div>
-  <button class="fab" data-act="nuevo" aria-label="Nuevo paciente">${icon('add')}</button>`;
+  <button class="fab" data-act="nuevo" aria-label="Nuevo paciente">${icon('add')}<span>NUEVO</span></button>`;
 }
 
 /* ---------------- detalle del paciente ---------------- */
@@ -838,8 +902,20 @@ function vPaciente(){
     return `<div class="cksub t-${t}" style="margin-top:12px"><span class="grow">${TIPOS_PL[t]} (${xs.length})</span>${masivo ? '<button class="mini" data-act="labsListos">TODOS LISTOS</button>' : ''}</div>${xs.map(prow).join('')}`; }).join('');
   return `${demoBanner()}
   <div class="card sec head">
-    <div class="r1" style="display:flex;gap:8px;align-items:flex-start"><div class="nm" style="flex:1">${esc(nombreP(p))}</div><span class="badge ${e.c}">${e.t}</span></div>
-    <div class="meta">${esc(p.cedula || 'SIN C.I.')}${ed !== '' ? ` · ${ed} AÑOS` : ''}${p.sexo ? ' · ' + (p.sexo === 'F' ? 'FEMENINO' : 'MASCULINO') : ''}${p.historia ? ' · HC ' + esc(p.historia) : ''}</div>
+    <div class="head-top"><div class="av xl ${e.c}">${esc(((p.nombres || '').trim()[0] || '') + ((p.apellidos || '').trim()[0] || ''))}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(nombreP(p))}</div>
+      <div class="meta">${esc(p.cedula || 'SIN C.I.')}${ed !== '' ? ` · ${ed} AÑOS` : ''}${p.sexo ? ' · ' + (p.sexo === 'F' ? 'FEMENINO' : 'MASCULINO') : ''}${p.historia ? ' · HC ' + esc(p.historia) : ''}</div>
+      <span class="badge ${e.c}" style="display:inline-block;margin-top:5px">${e.t}</span></div></div>
+    <div class="qa">
+      <button data-act="llamar" ${tels.length ? '' : 'disabled'}>${icon('phone')}<span>LLAMAR</span></button>
+      <button class="wa" data-act="whatsapp" ${tels.length ? '' : 'disabled'}>${icon('chat')}<span>WHATSAPP</span></button>
+      <button data-act="llenarHist">${icon('edit')}<span>HISTORIA</span></button>
+      <button data-act="verDocP">${icon('clip')}<span>IMPRIMIR</span></button>
+    </div>
+    <button class="btn mt" data-act="estado">${icon('event')}ESTADO, FECHA Y CIRUJANO</button>
+    ${p.hc ? '' : '<div class="small muted" style="margin-top:8px;text-align:center">HISTORIA CLÍNICA (PARTES I, II Y III) AÚN SIN LLENAR · TOCA "HISTORIA"</div>'}
+    ${alerta}${fechas.join('')}
+    <div style="height:6px"></div>
     <div class="pm" style="margin-top:6px"><span class="tag pat">${esc(patologiaDe(p))}</span>${p.peso ? `<span>PESO <b>${p.peso} KG</b></span>` : ''}${p.talla ? `<span>TALLA <b>${p.talla} CM</b></span>` : ''}${imc ? `<span class="tag ${imc.cls}">IMC ${imc.v} · ${imc.c}</span>` : ''}</div>
     ${p.observaciones ? `<div class="obs"><span class="grow"><small>⚠ OBSERVACIONES</small>${esc(p.observaciones)}</span><button class="mini" data-act="editObs">EDITAR</button></div>` : `<button class="link" data-act="editObs">+ AGREGAR OBSERVACIÓN (EJ. ITU EN TRATAMIENTO)</button>`}
     ${p.diagnostico ? `<div class="dx"><span>DIAGNÓSTICO</span>${esc(p.diagnostico)}</div>` : ''}
@@ -848,14 +924,6 @@ function vPaciente(){
       return p.examen_fisico ? `<div class="dx"><span style="display:flex;align-items:center;gap:8px">${tit}<button class="link" data-act="editEF" style="padding:0">EDITAR</button></span><div style="white-space:pre-wrap">${esc(p.examen_fisico)}</div></div>`
         : `<button class="link" data-act="editEF">+ DESCRIBIR ${reg === 'EXAMEN FÍSICO' ? 'EXAMEN FÍSICO' : reg}</button>`; })()}
     ${p.plan ? `<div class="dx"><span>PLAN</span>${esc(p.plan)}</div>` : ''}
-    <div class="acts">
-      <button class="btn sec2" data-act="llamar" ${tels.length ? '' : 'disabled'}>${icon('phone')}LLAMAR</button>
-      <button class="btn wa" data-act="whatsapp" ${tels.length ? '' : 'disabled'}>${icon('chat')}WHATSAPP</button>
-    </div>
-    <div class="acts"><button class="btn" data-act="estado">${icon('event')}ESTADO, FECHA Y CIRUJANO</button></div>
-    <div class="acts"><button class="btn sec2" data-act="llenarHist">${icon('edit')}${p.hc ? 'EDITAR' : 'LLENAR'} HISTORIA</button><button class="btn sec2" data-act="verDocP">${icon('clip')}VER / IMPRIMIR</button></div>
-    ${p.hc ? '' : '<div class="small muted" style="margin-top:6px">HISTORIA CLÍNICA (PARTES I, II Y III) AÚN SIN LLENAR.</div>'}
-    ${alerta}${fechas.join('')}
   </div>
 
   <div class="card sec">
