@@ -349,7 +349,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '1.7';
+const VERSION = '1.8';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -445,8 +445,10 @@ const ACTIVOS = ['preparacion','apto','programado'];
 const FILTROS = [['activos','ACTIVOS'],['preparacion','CON PENDIENTES'],['apto','APTOS'],['programado','PROGRAMADOS'],['operado','OPERADOS'],['suspendido','SUSPENDIDOS']];
 const TIPOS = { valoracion:'VALORACIÓN', laboratorio:'LABORATORIO', imagen:'IMAGEN / ESTUDIO', material:'MATERIAL', otro:'OTRO' };
 const PROCEDIMIENTOS = [
-  'HERNIOPLASTIA INGUINAL DERECHA','HERNIOPLASTIA INGUINAL IZQUIERDA','HERNIOPLASTIA INGUINAL BILATERAL','HERNIOPLASTIA UMBILICAL',
-  'HERNIOPLASTIA EPIGÁSTRICA','EVENTRORRAFIA / HERNIA INCISIONAL','COLECISTECTOMÍA LAPAROSCÓPICA','COLECISTECTOMÍA ABIERTA',
+  'HERNIOPLASTIA INGUINAL DERECHA','HERNIOPLASTIA INGUINAL IZQUIERDA','HERNIOPLASTIA INGUINAL BILATERAL',
+  'HERNIORRAFIA INGUINAL DERECHA','HERNIORRAFIA INGUINAL IZQUIERDA','HERNIORRAFIA INGUINAL BILATERAL',
+  'HERNIOPLASTIA UMBILICAL','HERNIORRAFIA UMBILICAL','HERNIOPLASTIA EPIGÁSTRICA','HERNIORRAFIA EPIGÁSTRICA',
+  'EVENTROPLASTIA ABDOMINAL','COLECISTECTOMÍA LAPAROSCÓPICA','COLECISTECTOMÍA ABIERTA',
   'TIROIDECTOMÍA TOTAL','HEMITIROIDECTOMÍA','EXÉRESIS DE LIPOMA','EXÉRESIS DE QUISTE SEBÁCEO','HEMORROIDECTOMÍA',
   'FISTULECTOMÍA ANAL','ESFINTEROTOMÍA LATERAL INTERNA','RESTITUCIÓN DEL TRÁNSITO INTESTINAL','CIERRE DE ILEOSTOMÍA',
 ];
@@ -675,7 +677,7 @@ function semilla(){
   const a = P({ nombres:'JOSÉ LUIS', apellidos:'PÉREZ GONZÁLEZ', cedula:'V-12345678', fecha_nac:'1971-04-12', sexo:'M', telefono:'0414-0000001', direccion:'SECTOR CENTRO, CALLE 5', diagnostico:'HERNIA INGUINAL DERECHA NO COMPLICADA', procedimiento:'HERNIOPLASTIA INGUINAL DERECHA', plan:'HERNIOPLASTIA CON MALLA (LICHTENSTEIN)', estado:'preparacion', proxima_cita:hoyISO(3), updated_at:ts(2) });
   const b = P({ nombres:'MARÍA ELENA', apellidos:'RODRÍGUEZ', cedula:'V-20111222', fecha_nac:'1985-09-30', sexo:'F', telefono:'0424-0000002', diagnostico:'COLELITIASIS SINTOMÁTICA', procedimiento:'COLECISTECTOMÍA LAPAROSCÓPICA', plan:'COLECISTECTOMÍA LAPAROSCÓPICA ELECTIVA', estado:'apto', fecha_tentativa:hoyISO(5), updated_at:ts(20) });
   const c = P({ nombres:'ANA KARINA', apellidos:'HERNÁNDEZ SOTO', cedula:'V-15999000', fecha_nac:'1979-01-22', sexo:'F', telefono:'0412-0000003', diagnostico:'BOCIO MULTINODULAR', procedimiento:'TIROIDECTOMÍA TOTAL', plan:'TIROIDECTOMÍA TOTAL. COMPENSAR FUNCIÓN TIROIDEA', estado:'preparacion', proxima_cita:hoyISO(7), updated_at:ts(30) });
-  const d = P({ nombres:'CARLOS ALBERTO', apellidos:'MARTÍNEZ', cedula:'V-9888777', fecha_nac:'1962-06-02', sexo:'M', telefono:'0416-0000004', diagnostico:'EVENTRACIÓN SUPRAUMBILICAL', procedimiento:'EVENTRORRAFIA / HERNIA INCISIONAL', estado:'programado', fecha_tentativa:hoyISO(2), updated_at:ts(48) });
+  const d = P({ nombres:'CARLOS ALBERTO', apellidos:'MARTÍNEZ', cedula:'V-9888777', fecha_nac:'1962-06-02', sexo:'M', telefono:'0416-0000004', diagnostico:'EVENTRACIÓN SUPRAUMBILICAL', procedimiento:'EVENTROPLASTIA ABDOMINAL', estado:'programado', fecha_tentativa:hoyISO(2), updated_at:ts(48) });
   const e = P({ nombres:'LUISA', apellidos:'GARCÍA', cedula:'V-26555444', fecha_nac:'1995-11-11', sexo:'F', telefono:'0414-0000005', diagnostico:'LIPOMA EN REGIÓN DORSAL', procedimiento:'EXÉRESIS DE LIPOMA', estado:'apto', updated_at:ts(72) });
   const f = P({ nombres:'PEDRO JOSÉ', apellidos:'LÓPEZ', cedula:'V-11222333', fecha_nac:'1968-03-03', sexo:'M', telefono:'0426-0000006', diagnostico:'ENFERMEDAD HEMORROIDAL GRADO IV', procedimiento:'HEMORROIDECTOMÍA', estado:'preparacion', proxima_cita:hoyISO(-2), updated_at:ts(120) });
   const pend = [];
@@ -1556,7 +1558,7 @@ function plantilla(tipo, p){
   const ab = (S.det && S.det.id === p.id ? S.det.pend.filter(x => x.estado === 'pendiente') : (S.abMap[p.id] || []));
   let yo = titulo(String(S.me && S.me.nombre || '').trim());
   if (/^dra\.?\s/i.test(yo)) yo = 'la ' + yo; else if (/^dr\.?\s/i.test(yo)) yo = 'el ' + yo;
-  const saludo = `Buen día, ${trato} ${nom}. Le escribe ${yo ? yo + ', ' : 'el '}residente de Cirugía General del Hospital Universitario Dr. Alfredo Van Grieken.`;
+  const saludo = `Buen día, ${trato} ${nom}. Le escribe ${yo ? yo + ', ' : 'el '}Residente de Cirugía General del Hospital Universitario Dr. Alfredo Van Grieken.`;
   if (tipo === 'pendientes') return `${saludo} Para continuar con la preparación de su cirugía (${cx}), queremos saber si ya tiene listo lo siguiente:\n\n${ab.length ? ORDEN_T.map(t => { const xs = ab.filter(x => x.tipo === t); return xs.length ? `• ${({ valoracion:'Valoraciones', laboratorio:'Laboratorios', imagen:'Estudios de imagen', material:'Materiales', otro:'Otros' })[t]}: ${xs.map(x => x.descripcion).join(', ')}` : ''; }).filter(Boolean).join('\n') : '• (sin pendientes registrados)'}\n\nPor favor indíquenos por esta vía qué ya tiene listo, o si tiene alguna dificultad. ¡Gracias!`;
   if (tipo === 'cita') return `${saludo} Le recordamos su control en la consulta${p.proxima_cita ? ' el día ' + diaSemana(p.proxima_cita).toLowerCase() + ' ' + fmtF(p.proxima_cita) : ''}. Traiga sus resultados de laboratorio, valoraciones y estudios. ¡Gracias!`;
   if (tipo === 'cirugia') return `${saludo} Su cirugía (${cx}) está planificada${p.fecha_tentativa ? ' para el día ' + diaSemana(p.fecha_tentativa).toLowerCase() + ' ' + fmtF(p.fecha_tentativa) : ''}. Le confirmaremos las indicaciones (ayuno, hora de ingreso y materiales) por esta vía. ¡Gracias!`;
