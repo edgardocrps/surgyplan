@@ -254,7 +254,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '1.2';
+const VERSION = '1.3';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -414,6 +414,84 @@ function leerChecklist(root){
   root.querySelectorAll('input.otro').forEach(i => U(i.value).split(/\s*[;\n]\s*/).filter(Boolean).forEach(d => out.set(d, i.dataset.t)));
   return out;
 }
+const SI_NO = 'SÍ / NO';
+const EXAMEN = {
+  'HERNIA INGUINAL':['REGIÓN INGUINAL', `LADO: DERECHO / IZQUIERDO / BILATERAL
+AUMENTO DE VOLUMEN DE __ X __ CM
+REDUCTIBLE: ${SI_NO}
+IMPULSO A LA TOS / VALSALVA: ${SI_NO}
+DESCIENDE A ESCROTO / LABIO MAYOR: ${SI_NO}
+DOLOR A LA PALPACIÓN: ${SI_NO}
+ANILLO INGUINAL: __ CM
+TESTÍCULOS / CONTRALATERAL: `],
+  'EVENTRACIÓN':['ABDOMEN (DEFECTO)', `CICATRIZ PREVIA: (TIPO Y LOCALIZACIÓN)
+DEFECTO DE __ X __ CM
+LOCALIZACIÓN: SUPRAUMBILICAL / INFRAUMBILICAL / SUBCOSTAL / LATERAL
+NÚMERO DE DEFECTOS: __
+REDUCTIBLE: ${SI_NO}
+CONTENIDO:
+PIEL: SANA / TRÓFICA / ULCERADA
+PÉRDIDA DE DOMICILIO: ${SI_NO}
+DOLOR A LA PALPACIÓN: ${SI_NO}`],
+  'HERNIA UMBILICAL':['REGIÓN UMBILICAL', `DEFECTO DE __ CM
+AUMENTO DE VOLUMEN DE __ X __ CM
+REDUCTIBLE: ${SI_NO}
+IMPULSO A LA TOS: ${SI_NO}
+PIEL: SANA / ADELGAZADA / ULCERADA
+DOLOR A LA PALPACIÓN: ${SI_NO}
+DIÁSTASIS DE RECTOS: ${SI_NO}`],
+  'HERNIA EPIGÁSTRICA':['REGIÓN EPIGÁSTRICA', `DEFECTO DE __ CM, A __ CM DEL OMBLIGO
+AUMENTO DE VOLUMEN DE __ X __ CM
+REDUCTIBLE: ${SI_NO}
+IMPULSO A LA TOS: ${SI_NO}
+DOLOR A LA PALPACIÓN: ${SI_NO}
+DIÁSTASIS DE RECTOS: ${SI_NO}`],
+  'PATOLOGÍA BILIAR':['ABDOMEN', `INSPECCIÓN: PLANO / GLOBOSO, CICATRICES:
+BLANDO, DEPRESIBLE: ${SI_NO}
+DOLOR A LA PALPACIÓN EN HIPOCONDRIO DERECHO: ${SI_NO}
+MURPHY: POSITIVO / NEGATIVO
+MASA PALPABLE: ${SI_NO}
+HEPATOMEGALIA: ${SI_NO}
+ICTERICIA: ${SI_NO}
+RUIDOS HIDROAÉREOS: PRESENTES / DISMINUIDOS`],
+  'PATOLOGÍA TIROIDEA':['CUELLO', `TIROIDES AUMENTADA DE TAMAÑO: ${SI_NO}
+NÓDULO: LÓBULO DERECHO / IZQUIERDO / ISTMO, DE __ CM
+CONSISTENCIA: BLANDA / FIRME / PÉTREA
+MÓVIL CON LA DEGLUCIÓN: ${SI_NO}
+DOLOR A LA PALPACIÓN: ${SI_NO}
+ADENOPATÍAS CERVICALES: ${SI_NO}
+DESVIACIÓN TRAQUEAL: ${SI_NO}
+SIGNOS DE HIPER / HIPOTIROIDISMO:
+VOZ / DISFONÍA: `],
+  'LIPOMAS Y PARTES BLANDAS':['LESIÓN', `LOCALIZACIÓN:
+TAMAÑO: __ X __ CM
+CONSISTENCIA: BLANDA / ELÁSTICA / FIRME
+MÓVIL: ${SI_NO}
+ADHERIDA A PLANOS PROFUNDOS: ${SI_NO}
+BORDES: DEFINIDOS / MAL DEFINIDOS
+PIEL SUPRAYACENTE: SANA / ERITEMATOSA / CON PUNTO CENTRAL
+DOLOR: ${SI_NO}
+SIGNOS DE INFECCIÓN: ${SI_NO}`],
+  'PATOLOGÍA ANORRECTAL':['REGIÓN ANAL', `INSPECCIÓN:
+PAQUETES HEMORROIDALES A LAS __ HORAS (POSICIÓN DE LITOTOMÍA)
+PROLAPSO: GRADO I / II / III / IV
+TROMBOSIS: ${SI_NO}
+FISURA: ${SI_NO}, LOCALIZACIÓN:
+ORIFICIO FISTULOSO EXTERNO: ${SI_NO}, A __ CM DEL MARGEN ANAL, A LAS __ HORAS
+TACTO RECTAL: TONO __ / AMPOLLA __ / DOLOR __ / MASAS __ / SANGRE __
+ANOSCOPIA: `],
+  'RESTITUCIÓN DEL TRÁNSITO':['ABDOMEN Y ESTOMA', `ESTOMA: COLOSTOMÍA / ILEOSTOMÍA, TERMINAL / EN ASA
+LOCALIZACIÓN:
+FUNCIONANTE: ${SI_NO}
+MUCOSA: ROSADA / PÁLIDA / EDEMATOSA
+PIEL PERIESTOMAL: SANA / IRRITADA
+HERNIA PARAESTOMAL: ${SI_NO}
+PROLAPSO / RETRACCIÓN DEL ESTOMA: ${SI_NO}
+CICATRIZ PREVIA:
+EVENTRACIÓN ASOCIADA: ${SI_NO}`],
+  'OTRA':['EXAMEN FÍSICO', ''],
+};
+const examenDe = pat => EXAMEN[pat] || EXAMEN.OTRA;
 function imcDe(peso, talla){
   peso = parseFloat(String(peso || '').replace(',', '.')); talla = parseFloat(String(talla || '').replace(',', '.'));
   if (!peso || !talla) return null; if (talla < 3) talla *= 100;
@@ -792,6 +870,9 @@ function vPaciente(){
     ${p.observaciones ? `<div class="obs"><span class="grow"><small>⚠ OBSERVACIONES</small>${esc(p.observaciones)}</span><button class="mini" data-act="editObs">EDITAR</button></div>` : `<button class="link" data-act="editObs">+ AGREGAR OBSERVACIÓN (EJ. ITU EN TRATAMIENTO)</button>`}
     ${p.diagnostico ? `<div class="dx"><span>DIAGNÓSTICO</span>${esc(p.diagnostico)}</div>` : ''}
     ${p.procedimiento ? `<div class="dx"><span>CIRUGÍA PLANIFICADA</span>${esc(p.procedimiento)}</div>` : ''}
+    ${(() => { const reg = examenDe(patologiaDe(p))[0]; const tit = reg === 'EXAMEN FÍSICO' ? reg : 'EXAMEN FÍSICO · ' + reg;
+      return p.examen_fisico ? `<div class="dx"><span style="display:flex;align-items:center;gap:8px">${tit}<button class="link" data-act="editEF" style="padding:0">EDITAR</button></span><div style="white-space:pre-wrap">${esc(p.examen_fisico)}</div></div>`
+        : `<button class="link" data-act="editEF">+ DESCRIBIR ${reg === 'EXAMEN FÍSICO' ? 'EXAMEN FÍSICO' : reg}</button>`; })()}
     ${p.plan ? `<div class="dx"><span>PLAN</span>${esc(p.plan)}</div>` : ''}
     <div class="acts">
       <button class="btn sec2" data-act="llamar" ${tels.length ? '' : 'disabled'}>${icon('phone')}LLAMAR</button>
@@ -867,6 +948,9 @@ function vForm(){
     <label class="f">DIAGNÓSTICO</label><input class="i" id="f-diagnostico" value="${val('diagnostico')}">
     <label class="f">CIRUGÍA PLANIFICADA</label><input class="i" id="f-procedimiento" list="procs" value="${val('procedimiento')}" placeholder="ESCRIBE O ELIGE…">
     <datalist id="procs">${PROCEDIMIENTOS.map(x => `<option value="${x}">`).join('')}</datalist>
+    <label class="f" id="ef-label">EXAMEN FÍSICO</label>
+    <textarea class="i" id="f-examen_fisico" style="min-height:120px">${val('examen_fisico')}</textarea>
+    <button class="link" data-act="plantillaEF" data-to="f-examen_fisico" data-pat="">USAR PLANTILLA</button>
     <label class="f">PLAN</label><textarea class="i" id="f-plan">${val('plan')}</textarea>
     <label class="f">OBSERVACIONES</label><textarea class="i" id="f-observaciones" style="min-height:50px" placeholder="EJ. ITU, PENDIENTE CUMPLIR TRATAMIENTO · ANTICOAGULADO · HTA DESCOMPENSADA">${val('observaciones')}</textarea>
     <label class="f">CIRUJANO QUE LO VA A OPERAR (SI YA SE SABE)</label><input class="i" id="f-cirujano" list="cirsF" value="${val('cirujano')}" placeholder="DR. / DRA. ...">
@@ -885,11 +969,19 @@ function initForm(){
   const v = view(); let manual = !!v.id;
   const patSel = $('#f-patologia');
   const autoPat = () => { if (manual) return; const t = patologiaDe({ procedimiento:valor('f-procedimiento'), diagnostico:valor('f-diagnostico') });
-    if (t !== 'OTRA' && patSel.value !== t){ patSel.value = t; pintarChecklist(); } };
+    if (t !== 'OTRA' && patSel.value !== t){ patSel.value = t; pintarChecklist(); pintarEF(); } };
   if (!v.id){ pintarChecklist(); ['f-procedimiento','f-diagnostico'].forEach(id => $('#' + id).addEventListener('input', autoPat)); }
-  patSel.addEventListener('change', () => { manual = true; pintarChecklist(); });
+  patSel.addEventListener('change', () => { manual = true; pintarChecklist(); pintarEF(); });
+  pintarEF();
   ['f-peso','f-talla'].forEach(id => $('#' + id).addEventListener('input', pintarImc)); pintarImc();
   const ce = $('#f-cedula'); if (ce) ce.addEventListener('input', chequearDup);
+}
+function pintarEF(){
+  const pat = valor('f-patologia') || 'OTRA'; const [reg, tpl] = examenDe(pat);
+  $('#ef-label').textContent = reg === 'EXAMEN FÍSICO' ? 'EXAMEN FÍSICO' : 'EXAMEN FÍSICO · ' + reg;
+  $('#f-examen_fisico').placeholder = tpl ? 'TOCA "USAR PLANTILLA" PARA DESCRIBIR ' + reg : 'DESCRIBE EL EXAMEN FÍSICO';
+  const b = document.querySelector('[data-act=plantillaEF][data-to=f-examen_fisico]');
+  b.dataset.pat = pat; b.textContent = 'USAR PLANTILLA DE ' + reg; b.hidden = !tpl;
 }
 function pintarImc(){
   const b = $('#imcbox'); if (!b) return; const r = imcDe(valor('f-peso'), valor('f-talla'));
@@ -1186,7 +1278,7 @@ const ACT = {
   nuevo: () => go('form'),
   editar: () => go('form', { id:S.det.id }),
   async guardarForm(){
-    const v = view(); const campos = ['nombres','apellidos','cedula','historia','fecha_nac','sexo','telefono','telefono2','direccion','diagnostico','procedimiento','plan','observaciones','cirujano','residente_id'];
+    const v = view(); const campos = ['nombres','apellidos','cedula','historia','fecha_nac','sexo','telefono','telefono2','direccion','diagnostico','procedimiento','plan','observaciones','examen_fisico','cirujano','residente_id'];
     const o = {}; campos.forEach(k => { const val = valor('f-' + k); o[k] = ['fecha_nac','sexo','residente_id'].includes(k) ? (val || null) : U(val); });
     if (!o.nombres || !o.apellidos) return toast('NOMBRES Y APELLIDOS SON OBLIGATORIOS');
     const num = x => { const n = parseFloat(String(x || '').replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
@@ -1282,6 +1374,26 @@ const ACT = {
       await DB.insert('pendientes', rows);
       await log(S.det.id, 'AGREGÓ PENDIENTE' + (rows.length > 1 ? 'S' : '') + ': ' + rows.map(r => r.descripcion).join(', '));
       if (S.det.p.estado === 'apto') await cambiarPaciente({ estado:'preparacion' }, 'VOLVIÓ A EN PREPARACIÓN (NUEVOS PENDIENTES)');
+      closeSheet(); await cargarDet(S.det.id); render();
+    });
+  },
+  async plantillaEF(el){
+    const ta = document.getElementById(el.dataset.to); const tpl = examenDe(el.dataset.pat)[1]; if (!ta || !tpl) return;
+    if (ta.value.trim() && !await ask('¿REEMPLAZAR LO ESCRITO POR LA PLANTILLA?', 'REEMPLAZAR')) return;
+    ta.value = tpl; ta.focus(); ta.setSelectionRange(0, 0);
+  },
+  editEF(){
+    const p = S.det.p; const pat = patologiaDe(p); const [reg, tpl] = examenDe(pat);
+    openSheet(`<h3>EXAMEN FÍSICO${reg === 'EXAMEN FÍSICO' ? '' : ' · ' + reg}</h3><div class="sub">${esc(nombreP(p))} · ${esc(pat)}</div>
+      <textarea class="i" id="ef-txt" style="min-height:260px;margin-top:10px" placeholder="DESCRIBE ${reg}">${esc(p.examen_fisico || '')}</textarea>
+      ${tpl ? `<button class="link" data-act="plantillaEF" data-to="ef-txt" data-pat="${esc(pat)}">USAR PLANTILLA DE ${reg}</button>` : ''}
+      <button class="btn" data-act="guardarEF">${icon('check')}GUARDAR</button>`);
+    if (!p.examen_fisico && tpl) $('#ef-txt').value = tpl;
+  },
+  async guardarEF(){
+    const t = U(valor('ef-txt'));
+    await run(async () => {
+      await cambiarPaciente({ examen_fisico:t || null }, t ? 'ACTUALIZÓ EL EXAMEN FÍSICO' : 'BORRÓ EL EXAMEN FÍSICO');
       closeSheet(); await cargarDet(S.det.id); render();
     });
   },
