@@ -2325,6 +2325,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------------- inicio ---------------- */
+/* iPhone / navegador: guarda la app para abrir sin internet (en el APK la app ya viene dentro) */
+try{ if ('serviceWorker' in navigator && location.protocol === 'https:' && !/\.invalid$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {}); }catch(e){}
 const T0 = Date.now();
 function quitarSplash(){
   const s = $('#splash'); if (!s || s.dataset.q) return; s.dataset.q = '1';
