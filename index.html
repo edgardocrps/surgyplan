@@ -349,7 +349,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '1.8';
+const VERSION = '1.9';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -788,7 +788,7 @@ function vLogin(){
     <div class="tag2">SEGUIMIENTO DE PACIENTES DE CIRUGÍA ELECTIVA</div>
     <div class="tabs"><button class="${reg ? '' : 'on'}" data-act="authTab" data-t="login">INGRESAR</button><button class="${reg ? 'on' : ''}" data-act="authTab" data-t="reg">REGISTRARME</button></div>
     ${reg ? `<div class="alert prog" style="margin-top:4px">ESCRIBE TU NOMBRE: ASÍ TODOS SABRÁN QUÉ RESIDENTE AGREGÓ O ACTUALIZÓ CADA PACIENTE.</div>
-      <label class="f">TU NOMBRE Y APELLIDO</label><input class="i" id="a-nom" autocomplete="name" placeholder="DR. / DRA. ...">
+      <label class="f">TU NOMBRE Y APELLIDO</label>${campoNombre('a', '')}
       <label class="f">AÑO DE RESIDENCIA</label><select class="i" id="a-anio"><option>R1</option><option>R2</option><option>R3</option><option>R4</option><option>ADJUNTO</option><option>OTRO</option></select>` : ''}
     <label class="f">CORREO</label><input class="i" id="a-em" type="email" autocomplete="email" inputmode="email">
     <label class="f">CONTRASEÑA</label><input class="i" id="a-pw" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}">
@@ -797,10 +797,25 @@ function vLogin(){
     <div class="credit">Diseñado por Dr. Edgardo Caripas</div>
   </div>`;
 }
+/* Nombre con Dr. / Dra. (se guarda como "DRA. MARÍA GÓMEZ") */
+const PREF_RE = /^\s*(DRA|DR)\.?\s+/i;
+function campoNombre(pre, actual){
+  const m = String(actual || '').match(PREF_RE); const t = m ? m[1].toUpperCase() : '';
+  const resto = String(actual || '').replace(PREF_RE, '');
+  return `<div class="row" style="gap:8px"><div class="hopts" style="flex:0 0 auto;flex-wrap:nowrap">
+      <button class="chip ${t === 'DR' ? 'on' : ''}" data-act="trato" data-pre="${pre}" data-v="DR">DR.</button>
+      <button class="chip ${t === 'DRA' ? 'on' : ''}" data-act="trato" data-pre="${pre}" data-v="DRA">DRA.</button></div>
+    <input type="hidden" id="${pre}-trato" value="${t}">
+    <input class="i" id="${pre}-nom" autocomplete="name" placeholder="NOMBRE Y APELLIDO" value="${esc(resto)}" style="flex:1"></div>`;
+}
+function leerNombre(pre){
+  const n = U(valor(pre + '-nom')).replace(PREF_RE, '').trim(); if (!n) return '';
+  const t = valor(pre + '-trato'); return t ? `${t}. ${n}` : n;
+}
 function vNombre(){
   return `<div class="login"><div class="logo">${icon('clip')}</div><h1>SurgyPlan</h1>
     <div class="card sec" style="margin-top:24px"><b>¡BIENVENIDO/A!</b><p class="small muted">ESCRIBE TU NOMBRE. APARECERÁ EN CADA PACIENTE QUE AGREGUES Y EN CADA ACTUALIZACIÓN QUE HAGAS.</p>
-    <label class="f">TU NOMBRE Y APELLIDO</label><input class="i" id="pf-nom" placeholder="DR. / DRA. ...">
+    <label class="f">TU NOMBRE Y APELLIDO</label>${campoNombre('pf', '')}
     <label class="f">AÑO</label><select class="i" id="pf-anio">${['R1','R2','R3','R4','ADJUNTO','OTRO'].map(a => `<option>${a}</option>`).join('')}</select>
     <button class="btn mt" data-act="guardarPerfil">CONTINUAR</button></div></div>`;
 }
@@ -1749,13 +1764,18 @@ const ACT = {
   askOk: () => closeAsk(true), askNo: () => closeAsk(false), askCancel: () => closeAsk(null),
   cerrarVisor: () => cerrarVisor(),
   authTab: el => { S.authTab = el.dataset.t; render(); },
+  trato(el){
+    const pre = el.dataset.pre, h = $('#' + pre + '-trato'); const nuevo = h.value === el.dataset.v ? '' : el.dataset.v;
+    h.value = nuevo; document.querySelectorAll(`[data-act=trato][data-pre="${pre}"]`).forEach(b => b.classList.toggle('on', b.dataset.v === nuevo));
+  },
   async ingresar(){
     const em = valor('a-em').trim(), pw = valor('a-pw');
     if (!em || !pw) return toast('ESCRIBE CORREO Y CONTRASEÑA');
     await run(async () => { SB.setSess(await SB.auth('token?grant_type=password', { email:em, password:pw })); await entrar(); });
   },
   async registrar(){
-    const nom = U(valor('a-nom')), anio = valor('a-anio'), em = valor('a-em').trim(), pw = valor('a-pw');
+    const nom = leerNombre('a'), anio = valor('a-anio'), em = valor('a-em').trim(), pw = valor('a-pw');
+    if (!valor('a-trato')) return toast('ELIGE DR. O DRA.');
     if (!nom || !em || pw.length < 6) return toast('COMPLETA NOMBRE, CORREO Y CONTRASEÑA (MÍN. 6)');
     await run(async () => {
       const j = await SB.auth('signup', { email:em, password:pw, data:{ nombre:nom, anio } });
@@ -1986,12 +2006,13 @@ const ACT = {
     await run(async () => { await DB.update('perfiles', r.id, { rol:nuevo }); await cargar(); render(); });
   },
   editarPerfil(){
-    openSheet(`<h3>MI PERFIL</h3><label class="f">NOMBRE Y APELLIDO</label><input class="i" id="pf-nom" value="${esc(S.me.nombre || '')}">
+    openSheet(`<h3>MI PERFIL</h3><label class="f">NOMBRE Y APELLIDO</label>${campoNombre('pf', S.me.nombre || '')}
       <label class="f">AÑO</label><select class="i" id="pf-anio">${['R1','R2','R3','R4','ADJUNTO','OTRO'].map(a => `<option ${S.me.anio === a ? 'selected' : ''}>${a}</option>`).join('')}</select>
       <button class="btn" data-act="guardarPerfil">GUARDAR</button>`);
   },
   async guardarPerfil(){
-    const nombre = U(valor('pf-nom')), anio = valor('pf-anio'); if (!nombre) return toast('ESCRIBE TU NOMBRE');
+    const nombre = leerNombre('pf'), anio = valor('pf-anio'); if (!nombre) return toast('ESCRIBE TU NOMBRE');
+    if (!valor('pf-trato')) return toast('ELIGE DR. O DRA.');
     await run(async () => { if (DEMO){ Object.assign(S.me, { nombre, anio }); } else { S.me = await DB.update('perfiles', S.me.id, { nombre, anio }); } if (S.me.aprobado) await cargar(); closeSheet(); render(); });
   },
   configServidor(){
