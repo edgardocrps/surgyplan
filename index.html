@@ -228,6 +228,12 @@ details summary{font-size:12px;font-weight:700;color:var(--accent);margin-top:10
 .imcbox{margin-top:8px;font-size:13.5px;font-weight:700}
 .patg{font-size:12.5px;font-weight:700;color:var(--accent);margin:18px 0 0;letter-spacing:.04em;display:flex;gap:6px}
 .patg b{color:var(--muted)}
+.fgrp{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.fgrp:first-of-type{margin-top:4px;border-top:0;padding-top:0}
+.fgh{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:.04em;margin-bottom:8px}
+.fgh .grow,.fsh .grow{flex:1}
+.fsub{margin:6px 0 10px 10px;padding-left:10px;border-left:3px solid var(--line)}
+.fsh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin-bottom:6px}
 .hsec{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;padding:0;cursor:pointer;text-align:left;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--accent)}
 .hsec span{flex:1}.hsec b{font-size:22px;line-height:1}
 .hopts{display:flex;flex-wrap:wrap;gap:6px}
@@ -282,7 +288,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '1.4';
+const VERSION = '1.5';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -859,8 +865,8 @@ function vPaciente(){
   </div>
 
   <div class="card sec">
-    <h2><span class="grow">FOTOS DE LABORATORIOS Y VALORACIONES (${d.adj.length})</span><button class="mini" data-act="addFoto">${icon('camera')}FOTO</button></h2>
-    ${d.adj.length ? `<div class="grid">${d.adj.map(a => `<button class="thumb" data-act="verAdj" data-id="${a.id}">${a.tipo === 'pdf' ? '<div class="pdf">PDF</div>' : d.urls[a.ruta] ? `<img loading="lazy" src="${esc(d.urls[a.ruta])}" alt="">` : ''}<span class="cap">${esc(a.descripcion || '')}<br>${fmtCorta(a.created_at)}</span></button>`).join('')}</div>` : '<div class="small muted">TOMA FOTO DE LOS RESULTADOS PARA QUE TODOS PUEDAN VERLOS.</div>'}
+    <h2><span class="grow">FOTOS Y RESULTADOS (${d.adj.length})</span><button class="mini" data-act="addFoto">${icon('camera')}FOTO</button></h2>
+    ${fotosHTML(d)}
   </div>
 
   <div class="card sec">
@@ -1512,6 +1518,53 @@ async function comprimir(file){
     return b || file;
   }catch(e){ return file; } finally{ URL.revokeObjectURL(url); }
 }
+/* Apartados de las fotos: laboratorios, valoraciones (una por especialidad), estudios de imagen, materiales y otros */
+const APARTADOS = [['laboratorio','LABORATORIOS'],['valoracion','VALORACIONES'],['imagen','ESTUDIOS DE IMAGEN'],['material','MATERIALES'],['otro','OTROS']];
+const nomVal = s => U(s).replace(/^VALORACI[OÓ]N(\s+PREOPERATORIA)?\s+(POR\s+)?/, '').replace(/\s*\(ECG\)$/, '').trim() || 'OTRA';
+function catDe(a, pend){
+  if (a.categoria) return [a.categoria, a.subcategoria || ''];
+  const pe = a.pendiente_id && pend.find(x => x.id === a.pendiente_id);
+  if (pe) return [pe.tipo, pe.tipo === 'valoracion' ? nomVal(pe.descripcion) : ''];
+  const d = norm(a.descripcion);
+  const v = VALORACIONES.find(x => d.includes(norm(x)));
+  if (v || /VALORACI/.test(d)) return ['valoracion', v || nomVal(a.descripcion)];
+  if (/ECO|TOMOGRAF|TAC\b|RX|RAYOS|RESONANCIA|COLONOSCOP|ENDOSCOP/.test(d)) return ['imagen', ''];
+  if (LABS.some(([,, items]) => items.some(i => d.includes(norm(i)))) || /LABORATORIO|HEMATOLOG|GLICEMIA|PERFIL/.test(d)) return ['laboratorio', ''];
+  return ['otro', ''];
+}
+function fotosHTML(d){
+  const thumbs = l => `<div class="grid">${l.map(a => `<button class="thumb" data-act="verAdj" data-id="${a.id}">${a.tipo === 'pdf' ? '<div class="pdf">PDF</div>' : d.urls[a.ruta] ? `<img loading="lazy" src="${esc(d.urls[a.ruta])}" alt="">` : ''}<span class="cap">${esc(a.descripcion || '')}<br>${fmtCorta(a.created_at)}</span></button>`).join('')}</div>`;
+  const conCat = d.adj.map(a => [a, catDe(a, d.pend)]);
+  const add = (cat, sub, txt) => `<button class="mini" data-act="fotoEn" data-cat="${cat}" data-sub="${esc(sub || '')}">${icon('camera')}${txt || ''}</button>`;
+  return APARTADOS.map(([cat, nom]) => {
+    const l = conCat.filter(x => x[1][0] === cat);
+    if (cat === 'valoracion'){
+      const nombres = [];
+      d.pend.filter(x => x.tipo === 'valoracion').forEach(x => { const n = nomVal(x.descripcion); if (!nombres.includes(n)) nombres.push(n); });
+      l.forEach(x => { if (!nombres.includes(x[1][1] || 'OTRA')) nombres.push(x[1][1] || 'OTRA'); });
+      return `<div class="fgrp"><div class="fgh t-valoracion"><span class="grow">VALORACIONES (${l.length})</span>${add('valoracion', '', 'OTRA')}</div>
+        ${nombres.length ? nombres.map(n => { const fs = l.filter(x => (x[1][1] || 'OTRA') === n).map(x => x[0]);
+          const pe = d.pend.find(x => x.tipo === 'valoracion' && nomVal(x.descripcion) === n);
+          return `<div class="fsub"><div class="fsh"><span class="grow">${esc(n)} (${fs.length})${pe ? ` <span class="tag ${pe.estado === 'listo' ? 'ok' : 'bad'}">${pe.estado === 'listo' ? 'LISTA' : 'PENDIENTE'}</span>` : ''}</span>${add('valoracion', n)}</div>
+            ${fs.length ? thumbs(fs) : '<div class="small muted">SIN FOTOS</div>'}</div>`; }).join('') : '<div class="small muted">NO TIENE VALORACIONES REGISTRADAS.</div>'}</div>`;
+    }
+    if ((cat === 'material' || cat === 'otro') && !l.length) return '';
+    return `<div class="fgrp"><div class="fgh t-${cat}"><span class="grow">${nom} (${l.length})</span>${add(cat, '')}</div>${l.length ? thumbs(l.map(x => x[0])) : '<div class="small muted">SIN FOTOS</div>'}</div>`;
+  }).join('');
+}
+function sheetFoto(){
+  const { cat, sub } = S.ft; const prev = valor('ft-desc');
+  const vals = []; S.det.pend.filter(x => x.tipo === 'valoracion').forEach(x => { const n = nomVal(x.descripcion); if (!vals.includes(n)) vals.push(n); });
+  VALORACIONES.forEach(n => { if (!vals.includes(n)) vals.push(n); });
+  openSheet(`<h3>ADJUNTAR FOTO O PDF</h3><div class="sub">${esc(nombreP(S.det.p))}</div>
+    <label class="f">APARTADO</label>
+    <div class="hopts">${APARTADOS.map(([k, n]) => `<button class="chip ${cat === k ? 'on' : ''}" data-act="ftCat" data-v="${k}">${n}</button>`).join('')}</div>
+    ${cat === 'valoracion' ? `<label class="f">¿QUÉ VALORACIÓN?</label><div class="hopts">${vals.map(n => `<button class="chip ${sub === n ? 'on' : ''}" data-act="ftSub" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+      <input class="i" id="ft-otra" placeholder="OTRA VALORACIÓN (ESCRIBE Y TOCA AFUERA)" style="margin-top:8px" value="${vals.includes(sub) ? '' : esc(sub)}">` : ''}
+    <label class="f">DESCRIPCIÓN (OPCIONAL)</label><input class="i" id="ft-desc" placeholder="EJ: HEMATOLOGÍA 20/11" value="${esc(prev)}">
+    <button class="btn" data-act="elegirFoto">${icon('camera')}TOMAR FOTO / ELEGIR ARCHIVO</button>`);
+  const o = $('#ft-otra'); if (o) o.addEventListener('change', () => { if (U(o.value)) { S.ft.sub = U(o.value); sheetFoto(); } });
+}
 function pedirArchivos(ctx){ upCtx = ctx; const f = $('#fileIn'); f.value = ''; f.click(); }
 async function subir(files){
   const ctx = upCtx; upCtx = null; if (!ctx || !files.length) return;
@@ -1524,7 +1577,7 @@ async function subir(files){
       const blob = pdf ? f : await comprimir(f);
       const ruta = `${ctx.pid}/${uuid()}.${pdf ? 'pdf' : 'jpg'}`;
       await DB.upload(ruta, pdf ? new Blob([blob], { type:'application/pdf' }) : blob);
-      await DB.insert('adjuntos', [{ paciente_id:ctx.pid, pendiente_id:ctx.pendId || null, ruta, tipo:pdf ? 'pdf' : 'imagen', descripcion:U(ctx.desc || '') }]);
+      await DB.insert('adjuntos', [{ paciente_id:ctx.pid, pendiente_id:ctx.pendId || null, ruta, tipo:pdf ? 'pdf' : 'imagen', descripcion:U(ctx.desc || ''), categoria:ctx.cat || null, subcategoria:ctx.sub || null }]);
       ok++;
     }
     if (ok){ await log(ctx.pid, `ADJUNTÓ ${ok > 1 ? ok + ' ARCHIVOS' : 'FOTO'}${ctx.desc ? ': ' + ctx.desc : ''}`); toast(ok > 1 ? `${ok} ARCHIVOS SUBIDOS` : 'FOTO SUBIDA'); }
@@ -1737,7 +1790,16 @@ const ACT = {
     if (!await ask(`¿ELIMINAR "${esc(x.descripcion)}"?`, 'ELIMINAR', true)) return;
     await run(async () => { await DB.remove('pendientes', x.id); await log(S.det.id, 'ELIMINÓ PENDIENTE: ' + x.descripcion); closeSheet(); await cargarDet(S.det.id); render(); });
   },
-  pendFoto(el){ const x = S.det.pend.find(p => p.id === el.dataset.id); pedirArchivos({ pid:S.det.id, pendId:x.id, desc:x.descripcion }); },
+  pendFoto(el){ const x = S.det.pend.find(p => p.id === el.dataset.id); pedirArchivos({ pid:S.det.id, pendId:x.id, desc:x.descripcion, cat:x.tipo, sub:x.tipo === 'valoracion' ? nomVal(x.descripcion) : '' }); },
+  fotoEn(el){
+    const cat = el.dataset.cat, sub = el.dataset.sub;
+    if (cat === 'valoracion' && !sub){ S.ft = { cat, sub:'' }; return sheetFoto(); }
+    const pe = cat === 'valoracion' ? S.det.pend.find(x => x.tipo === 'valoracion' && nomVal(x.descripcion) === sub) : null;
+    const nom = (APARTADOS.find(a => a[0] === cat) || [])[1] || '';
+    pedirArchivos({ pid:S.det.id, pendId:pe ? pe.id : null, desc:cat === 'valoracion' ? 'VALORACIÓN ' + sub : nom, cat, sub });
+  },
+  ftCat(el){ S.ft = { cat:el.dataset.v, sub:'' }; sheetFoto(); },
+  ftSub(el){ S.ft.sub = el.dataset.v; sheetFoto(); },
   addPend: () => sheetAddPend(),
   async guardarAddPend(){
     const sel = leerChecklist($('#ckl2'));
@@ -1804,14 +1866,13 @@ const ACT = {
       closeSheet(); await cargarDet(S.det.id); render();
     });
   },
-  addFoto(){
-    openSheet(`<h3>ADJUNTAR FOTO O PDF</h3><div class="sub">LABORATORIOS, VALORACIONES, ESTUDIOS…</div>
-      <label class="f">¿QUÉ ES?</label><input class="i" id="ft-desc" list="ftl" placeholder="EJ: HEMATOLOGÍA 20/11"><datalist id="ftl">${S.det.pend.map(x => `<option value="${esc(x.descripcion)}">`).join('')}</datalist>
-      <button class="btn" data-act="elegirFoto">${icon('camera')}TOMAR FOTO / ELEGIR ARCHIVO</button>`);
-  },
+  addFoto(){ S.ft = { cat:'laboratorio', sub:'' }; sheetFoto(); },
   elegirFoto(){
-    const desc = U(valor('ft-desc')); const pe = S.det.pend.find(x => x.descripcion === desc);
-    closeSheet(); pedirArchivos({ pid:S.det.id, pendId:pe ? pe.id : null, desc });
+    const { cat, sub } = S.ft;
+    if (cat === 'valoracion' && !sub) return toast('ELIGE LA VALORACIÓN');
+    const desc = U(valor('ft-desc')) || (cat === 'valoracion' ? 'VALORACIÓN ' + sub : (APARTADOS.find(a => a[0] === cat) || [])[1]);
+    const pe = cat === 'valoracion' ? S.det.pend.find(x => x.tipo === 'valoracion' && nomVal(x.descripcion) === sub) : S.det.pend.find(x => x.descripcion === U(valor('ft-desc')));
+    closeSheet(); pedirArchivos({ pid:S.det.id, pendId:pe ? pe.id : null, desc, cat, sub });
   },
   verAdj: el => verAdj(el.dataset.id),
   abrirAdj(el){ const a = S.det.adj.find(x => x.id === el.dataset.id); const u = a && S.det.urls[a.ruta]; if (u) abrirUrl(u); },
