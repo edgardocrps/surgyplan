@@ -228,6 +228,34 @@ details summary{font-size:12px;font-weight:700;color:var(--accent);margin-top:10
 .imcbox{margin-top:8px;font-size:13.5px;font-weight:700}
 .patg{font-size:12.5px;font-weight:700;color:var(--accent);margin:18px 0 0;letter-spacing:.04em;display:flex;gap:6px}
 .patg b{color:var(--muted)}
+.hsec{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;padding:0;cursor:pointer;text-align:left;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--accent)}
+.hsec span{flex:1}.hsec b{font-size:22px;line-height:1}
+.hopts{display:flex;flex-wrap:wrap;gap:6px}
+.hopts.col .chip{white-space:normal;text-align:left;width:100%}
+.docw{margin:0 -12px}
+.hoja{background:#fff;color:#000;max-width:816px;margin:12px auto;padding:46px 50px;box-shadow:0 2px 10px rgba(0,0,0,.25);font-family:Arial,Helvetica,sans-serif;font-size:11.5pt;line-height:1.35}
+.hoja p{margin:0 0 9px;text-align:justify}
+.hoja p.izq{text-align:left}
+.hoja p.dx{font-weight:700;margin:0 0 3px}
+.hoja p.cen{text-align:center;font-weight:700;margin:0}
+.hoja .lb{font-weight:700;text-decoration:underline}
+.hoja .banda{background:#D0CECE;text-align:center;font-weight:700;padding:3px;margin:10px 0 12px}
+.hoja .subt{text-align:center;font-weight:700;text-decoration:underline;margin:14px 0 8px}
+.hoja .linea{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.hoja hr{border:0;border-bottom:1px solid #000;margin:14px 0}
+.hoja table.cuadro{width:100%;border-collapse:collapse;font-size:9.5pt;line-height:1.25}
+.hoja table.cuadro td{border:1px solid #000;padding:4px 6px;vertical-align:top}
+.hoja table.cuadro td.cab{background:#eee}
+@media (max-width:700px){ .hoja{padding:22px 16px;font-size:10pt;margin:10px 4px} }
+@media print{
+  @page{size:letter;margin:12mm}
+  html,body{background:#fff !important}
+  .top,.nav,.fab,#toast,#bar,.noprint,#sheet-root,#dlg-root,#viewer{display:none !important}
+  .wrap{padding:0 !important;max-width:none !important}
+  .docw{margin:0}
+  .hoja{box-shadow:none;margin:0;padding:0;max-width:none;font-size:11.5pt;page-break-after:always;break-after:page}
+  .hoja:last-child{page-break-after:auto;break-after:auto}
+}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .mt{margin-top:10px}
@@ -254,7 +282,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '1.3';
+const VERSION = '1.4';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -414,82 +442,18 @@ function leerChecklist(root){
   root.querySelectorAll('input.otro').forEach(i => U(i.value).split(/\s*[;\n]\s*/).filter(Boolean).forEach(d => out.set(d, i.dataset.t)));
   return out;
 }
-const SI_NO = 'SÍ / NO';
+// Región del examen físico (como en SurgyDocs C: la región de la patología reemplaza al cuello o al abdomen) y texto de ejemplo
 const EXAMEN = {
-  'HERNIA INGUINAL':['REGIÓN INGUINAL', `LADO: DERECHO / IZQUIERDO / BILATERAL
-AUMENTO DE VOLUMEN DE __ X __ CM
-REDUCTIBLE: ${SI_NO}
-IMPULSO A LA TOS / VALSALVA: ${SI_NO}
-DESCIENDE A ESCROTO / LABIO MAYOR: ${SI_NO}
-DOLOR A LA PALPACIÓN: ${SI_NO}
-ANILLO INGUINAL: __ CM
-TESTÍCULOS / CONTRALATERAL: `],
-  'EVENTRACIÓN':['ABDOMEN (DEFECTO)', `CICATRIZ PREVIA: (TIPO Y LOCALIZACIÓN)
-DEFECTO DE __ X __ CM
-LOCALIZACIÓN: SUPRAUMBILICAL / INFRAUMBILICAL / SUBCOSTAL / LATERAL
-NÚMERO DE DEFECTOS: __
-REDUCTIBLE: ${SI_NO}
-CONTENIDO:
-PIEL: SANA / TRÓFICA / ULCERADA
-PÉRDIDA DE DOMICILIO: ${SI_NO}
-DOLOR A LA PALPACIÓN: ${SI_NO}`],
-  'HERNIA UMBILICAL':['REGIÓN UMBILICAL', `DEFECTO DE __ CM
-AUMENTO DE VOLUMEN DE __ X __ CM
-REDUCTIBLE: ${SI_NO}
-IMPULSO A LA TOS: ${SI_NO}
-PIEL: SANA / ADELGAZADA / ULCERADA
-DOLOR A LA PALPACIÓN: ${SI_NO}
-DIÁSTASIS DE RECTOS: ${SI_NO}`],
-  'HERNIA EPIGÁSTRICA':['REGIÓN EPIGÁSTRICA', `DEFECTO DE __ CM, A __ CM DEL OMBLIGO
-AUMENTO DE VOLUMEN DE __ X __ CM
-REDUCTIBLE: ${SI_NO}
-IMPULSO A LA TOS: ${SI_NO}
-DOLOR A LA PALPACIÓN: ${SI_NO}
-DIÁSTASIS DE RECTOS: ${SI_NO}`],
-  'PATOLOGÍA BILIAR':['ABDOMEN', `INSPECCIÓN: PLANO / GLOBOSO, CICATRICES:
-BLANDO, DEPRESIBLE: ${SI_NO}
-DOLOR A LA PALPACIÓN EN HIPOCONDRIO DERECHO: ${SI_NO}
-MURPHY: POSITIVO / NEGATIVO
-MASA PALPABLE: ${SI_NO}
-HEPATOMEGALIA: ${SI_NO}
-ICTERICIA: ${SI_NO}
-RUIDOS HIDROAÉREOS: PRESENTES / DISMINUIDOS`],
-  'PATOLOGÍA TIROIDEA':['CUELLO', `TIROIDES AUMENTADA DE TAMAÑO: ${SI_NO}
-NÓDULO: LÓBULO DERECHO / IZQUIERDO / ISTMO, DE __ CM
-CONSISTENCIA: BLANDA / FIRME / PÉTREA
-MÓVIL CON LA DEGLUCIÓN: ${SI_NO}
-DOLOR A LA PALPACIÓN: ${SI_NO}
-ADENOPATÍAS CERVICALES: ${SI_NO}
-DESVIACIÓN TRAQUEAL: ${SI_NO}
-SIGNOS DE HIPER / HIPOTIROIDISMO:
-VOZ / DISFONÍA: `],
-  'LIPOMAS Y PARTES BLANDAS':['LESIÓN', `LOCALIZACIÓN:
-TAMAÑO: __ X __ CM
-CONSISTENCIA: BLANDA / ELÁSTICA / FIRME
-MÓVIL: ${SI_NO}
-ADHERIDA A PLANOS PROFUNDOS: ${SI_NO}
-BORDES: DEFINIDOS / MAL DEFINIDOS
-PIEL SUPRAYACENTE: SANA / ERITEMATOSA / CON PUNTO CENTRAL
-DOLOR: ${SI_NO}
-SIGNOS DE INFECCIÓN: ${SI_NO}`],
-  'PATOLOGÍA ANORRECTAL':['REGIÓN ANAL', `INSPECCIÓN:
-PAQUETES HEMORROIDALES A LAS __ HORAS (POSICIÓN DE LITOTOMÍA)
-PROLAPSO: GRADO I / II / III / IV
-TROMBOSIS: ${SI_NO}
-FISURA: ${SI_NO}, LOCALIZACIÓN:
-ORIFICIO FISTULOSO EXTERNO: ${SI_NO}, A __ CM DEL MARGEN ANAL, A LAS __ HORAS
-TACTO RECTAL: TONO __ / AMPOLLA __ / DOLOR __ / MASAS __ / SANGRE __
-ANOSCOPIA: `],
-  'RESTITUCIÓN DEL TRÁNSITO':['ABDOMEN Y ESTOMA', `ESTOMA: COLOSTOMÍA / ILEOSTOMÍA, TERMINAL / EN ASA
-LOCALIZACIÓN:
-FUNCIONANTE: ${SI_NO}
-MUCOSA: ROSADA / PÁLIDA / EDEMATOSA
-PIEL PERIESTOMAL: SANA / IRRITADA
-HERNIA PARAESTOMAL: ${SI_NO}
-PROLAPSO / RETRACCIÓN DEL ESTOMA: ${SI_NO}
-CICATRIZ PREVIA:
-EVENTRACIÓN ASOCIADA: ${SI_NO}`],
-  'OTRA':['EXAMEN FÍSICO', ''],
+  'HERNIA INGUINAL':['REGIÓN INGUINAL', 'SE OBSERVA AUMENTO DE VOLUMEN EN REGIÓN INGUINAL __ DE __X__ CM, REDUCTIBLE, COERCIBLE, NO DOLOROSO A LA PALPACIÓN, CON IMPULSO A LA TOS. ANILLO INGUINAL DE __ CM. NO DESCIENDE A ESCROTO.'],
+  'EVENTRACIÓN':['ABDOMEN', 'PLANO. CICATRIZ OPERATORIA TIPO __. SE OBSERVA AUMENTO DE VOLUMEN EN SITIO DE CICATRIZ OPERATORIA, CON DEFECTO DE PARED ABDOMINAL DE __X__ CM A NIVEL __, REDUCTIBLE, NO DOLOROSO A LA PALPACIÓN. PIEL SUPRAYACENTE SANA. RUIDOS HIDROAÉREOS PRESENTES. BLANDO, DEPRESIBLE.'],
+  'HERNIA UMBILICAL':['ABDOMEN', 'PLANO. SE OBSERVA AUMENTO DE VOLUMEN EN REGIÓN UMBILICAL DE __X__ CM, CON DEFECTO DE __ CM, REDUCTIBLE, COERCIBLE, NO DOLOROSO A LA PALPACIÓN. RUIDOS HIDROAÉREOS PRESENTES. BLANDO, DEPRESIBLE.'],
+  'HERNIA EPIGÁSTRICA':['ABDOMEN', 'PLANO. SE OBSERVA AUMENTO DE VOLUMEN EN REGIÓN EPIGÁSTRICA DE __X__ CM, CON DEFECTO DE __ CM, REDUCTIBLE, NO DOLOROSO A LA PALPACIÓN. RUIDOS HIDROAÉREOS PRESENTES. BLANDO, DEPRESIBLE.'],
+  'PATOLOGÍA BILIAR':['ABDOMEN', 'PLANO. RUIDOS HIDROAÉREOS PRESENTES. BLANDO, DEPRESIBLE. DOLOROSO A LA PALPACIÓN PROFUNDA EN HIPOCONDRIO DERECHO. PUNTO CÍSTICO __. MANIOBRA DE MURPHY __. NO SE PALPAN VISCEROMEGALIAS.'],
+  'PATOLOGÍA TIROIDEA':['CUELLO', 'ASIMÉTRICO A EXPENSAS DE AUMENTO DE VOLUMEN EN REGIÓN CERVICAL ANTERIOR. SE PALPA GLÁNDULA TIROIDES AUMENTADA DE TAMAÑO A EXPENSAS DE LÓBULO __, CON NÓDULO DE __ CM, DE CONSISTENCIA __, MÓVIL CON LA DEGLUCIÓN, NO DOLOROSO. TRÁQUEA CENTRADA. NO SE PALPAN ADENOPATÍAS.'],
+  'LIPOMAS Y PARTES BLANDAS':['REGIÓN AFECTADA', 'SE OBSERVA AUMENTO DE VOLUMEN EN __ DE __X__ CM, DE CONSISTENCIA BLANDA, MÓVIL, NO ADHERIDO A PLANOS PROFUNDOS, DE BORDES BIEN DEFINIDOS, NO DOLOROSO A LA PALPACIÓN. PIEL SUPRAYACENTE SANA.'],
+  'PATOLOGÍA ANORRECTAL':['REGIÓN PERIANAL', 'SE EVIDENCIAN PAQUETES HEMORROIDALES A LAS __ HORAS EN POSICIÓN DE LITOTOMÍA, CON PROLAPSO GRADO __, SIN SIGNOS DE TROMBOSIS. NO SE EVIDENCIAN FISURAS NI ORIFICIOS FISTULOSOS.'],
+  'RESTITUCIÓN DEL TRÁNSITO':['ABDOMEN', 'PLANO. SE OBSERVA ESTOMA TIPO __ EN __, FUNCIONANTE, MUCOSA ROSADA, PIEL PERIESTOMAL SANA. CICATRIZ OPERATORIA TIPO __. RUIDOS HIDROAÉREOS PRESENTES. BLANDO, DEPRESIBLE. SIN HERNIA PARAESTOMAL.'],
+  'OTRA':['REGIÓN AFECTADA', ''],
 };
 const examenDe = pat => EXAMEN[pat] || EXAMEN.OTRA;
 function imcDe(peso, talla){
@@ -714,7 +678,7 @@ function render(){
   if (!String(S.me.nombre || '').trim()){ app.innerHTML = vNombre(); return; }
   if (!S.me.aprobado){ app.innerHTML = vEspera(); return; }
   const v = view();
-  const views = { lista:vLista, paciente:vPaciente, form:vForm, agenda:vAgenda, novedades:vNovedades, mas:vMas, residentes:vResidentes };
+  const views = { lista:vLista, paciente:vPaciente, form:vForm, agenda:vAgenda, novedades:vNovedades, mas:vMas, residentes:vResidentes, hist:vHist, doc:vDoc };
   const nav = ['lista','agenda','novedades','mas'].includes(v.v);
   app.innerHTML = topbar(v) + `<div class="wrap">${(views[v.v] || vLista)()}</div>` + (nav ? navbar(v.v) : '');
   if (v.v === 'form') initForm();
@@ -726,6 +690,8 @@ function topbar(v){
     residentes:['RESIDENTES', `${S.perfiles.length} REGISTRADOS`],
     form:[v.id ? 'EDITAR PACIENTE' : 'NUEVO PACIENTE', ''],
     paciente:[S.det && S.det.p ? nombreP(S.det.p) : 'PACIENTE', S.det && S.det.p ? (S.det.p.cedula || '') : ''],
+    hist:['HISTORIA CLÍNICA', S.hist ? nombreP(S.hist.p) : ''],
+    doc:['HISTORIA CLÍNICA', S.det && S.det.p ? nombreP(S.det.p) + ' · PARTES I, II Y III' : ''],
   }[v.v] || ['SurgyPlan', ''];
   const backBtn = S.stack.length > 1 ? `<button class="ib" data-act="back" aria-label="Atrás">${icon('back')}</button>` : '<span style="width:6px"></span>';
   let right = '';
@@ -733,6 +699,8 @@ function topbar(v){
   if (v.v === 'agenda') right += `<button class="ib" data-act="compartirAgenda" aria-label="Compartir">${icon('share')}</button>`;
   if (v.v === 'paciente') right += `<button class="ib" data-act="editar" aria-label="Editar">${icon('edit')}</button>`;
   if (v.v === 'form') right += `<button class="ib" data-act="guardarForm" aria-label="Guardar">${icon('check')}</button>`;
+  if (v.v === 'hist') right += `<button class="ib" data-act="verDoc" aria-label="Ver documento">${icon('open')}</button><button class="ib" data-act="guardarHist" aria-label="Guardar">${icon('check')}</button>`;
+  if (v.v === 'doc') right += `<button class="ib" data-act="imprimir" aria-label="Imprimir">${icon('share')}</button>`;
   return `<header class="top">${backBtn}<h1 style="${v.v === 'lista' ? 'text-transform:none' : ''}">${esc(t[0])}<span class="sub">${esc(t[1])}</span></h1>${right}</header>`;
 }
 function navbar(cur){
@@ -879,6 +847,8 @@ function vPaciente(){
       <button class="btn wa" data-act="whatsapp" ${tels.length ? '' : 'disabled'}>${icon('chat')}WHATSAPP</button>
     </div>
     <div class="acts"><button class="btn" data-act="estado">${icon('event')}ESTADO, FECHA Y CIRUJANO</button></div>
+    <div class="acts"><button class="btn sec2" data-act="llenarHist">${icon('edit')}${p.hc ? 'EDITAR' : 'LLENAR'} HISTORIA</button><button class="btn sec2" data-act="verDocP">${icon('clip')}VER / IMPRIMIR</button></div>
+    ${p.hc ? '' : '<div class="small muted" style="margin-top:6px">HISTORIA CLÍNICA (PARTES I, II Y III) AÚN SIN LLENAR.</div>'}
     ${alerta}${fechas.join('')}
   </div>
 
@@ -1099,15 +1069,405 @@ function vResidentes(){
     ${admin ? '' : '<div class="small muted mt">SÓLO LOS ADMINISTRADORES PUEDEN APROBAR RESIDENTES.</div>'}`;
 }
 
+/* ---------------- historia clínica (formato SurgyDocs C: Partes I, II y III) ---------------- */
+const HOSPITAL = 'HOSPITAL UNIVERSITARIO DR. ALFREDO VAN GRIEKEN';
+const SN = ['NO','SÍ'];
+const RUTAS_EA = [
+  'ACUDE A FACULTATIVO DE LA LOCALIDAD, QUIEN SOLICITA PARACLÍNICOS Y ESTUDIOS DE IMAGEN Y REFIERE A CONSULTA EXTERNA DE CIRUGÍA GENERAL',
+  'ACUDE A CONSULTA EXTERNA DE CIRUGÍA GENERAL',
+  'ACUDE A MÉDICO ESPECIALISTA, QUIEN EVALÚA Y REFIERE A CONSULTA EXTERNA DE CIRUGÍA GENERAL'];
+const CUADROS = {
+  'HERNIA INGUINAL':['AUMENTO DE VOLUMEN EN REGIÓN INGUINAL {LADO} POSTERIOR A ESFUERZO FÍSICO, QUE AUMENTA CON LAS MANIOBRAS DE VALSALVA Y DESAPARECE EN DECÚBITO'],
+  'HERNIA UMBILICAL':['AUMENTO DE VOLUMEN EN REGIÓN UMBILICAL, QUE AUMENTA CON LOS ESFUERZOS Y DESAPARECE EN DECÚBITO'],
+  'HERNIA EPIGÁSTRICA':['AUMENTO DE VOLUMEN EN REGIÓN EPIGÁSTRICA, QUE AUMENTA CON LOS ESFUERZOS Y DESAPARECE EN DECÚBITO'],
+  'EVENTRACIÓN':['AUMENTO DE VOLUMEN EN SITIO DE CICATRIZ OPERATORIA PREVIA, QUE AUMENTA CON LOS ESFUERZOS Y DISMINUYE EN DECÚBITO'],
+  'PATOLOGÍA BILIAR':['DOLOR ABDOMINAL EN HIPOCONDRIO DERECHO POSTERIOR A INGESTA DE COMIDAS RICAS EN GRASAS, TIPO CÓLICO, DE MODERADA INTENSIDAD, ACOMPAÑADO DE NÁUSEAS'],
+  'PATOLOGÍA TIROIDEA':['AUMENTO DE VOLUMEN EN REGIÓN CERVICAL ANTERIOR DE CRECIMIENTO PROGRESIVO','AUMENTO DE VOLUMEN EN REGIÓN CERVICAL ANTERIOR, ACOMPAÑADO DE DISFAGIA Y DISFONÍA'],
+  'LIPOMAS Y PARTES BLANDAS':['AUMENTO DE VOLUMEN EN ___, DE CRECIMIENTO LENTO Y PROGRESIVO, NO DOLOROSO'],
+  'PATOLOGÍA ANORRECTAL':['SANGRADO RECTAL RUTILANTE POSTERIOR A LA DEFECACIÓN, ACOMPAÑADO DE PROLAPSO HEMORROIDAL'],
+  'RESTITUCIÓN DEL TRÁNSITO':['PORTADOR DE ___ POSTERIOR A ___, CON EVOLUCIÓN SATISFACTORIA'],
+};
+const EXAMEN_BASE = {
+  PF_PIEL:'LISA, ELASTICIDAD Y TURGENCIA CONSERVADAS, LLENADO CAPILAR <2SEG.', PF_CABEZA:'NORMOCÉFALO, CABELLO BIEN IMPLANTADO.',
+  PF_OJOS:'SIMÉTRICOS, PUPILAS ISOCÓRICAS, NORMOREACTIVAS A LA LUZ.', PF_OIDOS:'PABELLÓN AURICULAR NORMOINSERTO, CAE PERMEABLE, SIN SECRECIÓN.',
+  PF_NARIZ:'TABIQUE NASAL CENTRADO.', PF_BOCA:'LABIOS SIMÉTRICOS, SONROSADOS.', PF_CUELLO:'SIMÉTRICO, CENTRADO.', PF_GANGLIOS:'NO VISIBLES NI PALPABLES.',
+  PF_TORAX:'SIMÉTRICO, NORMOEXPANSIBLE, RUIDOS CARDÍACOS RÍTMICOS, SIN SOPLOS AUSCULTABLES, RUIDOS RESPIRATORIOS AUDIBLES EN AMBOS HEMITÓRAX.',
+  PF_ABDOMEN:'PLANO. RUIDOS HIDROAÉREOS PRESENTES. BLANDO, DEPRESIBLE. NO DOLOROSO A LA PALPACIÓN.',
+  PF_EXT:'SIMÉTRICAS, MÓVILES, SIN EDEMAS.', PF_NEURO:'VIGIL, CONSCIENTE, ORIENTADO EN TIEMPO, ESPACIO Y PERSONA.',
+};
+const NO_ACEPTA = 'PACIENTE NO ACEPTA LA REALIZACIÓN DEL PROCEDIMIENTO. FIRMA: ________________________';
+const TR_NORMAL = { tr_esfinter:'NORMOTÓNICO', tr_temperatura:'NORMOTÉRMICA', tr_heces:'PRESENTES', tr_heces_color:'MARRONES', tr_fondo:'NO ABOMBADO' };
+const TV_NORMAL = { tv_tono:'NORMOTÓNICA', tv_temp:'NORMOTÉRMICA', tv_cuello:'CENTRADO', tv_dolor:'AUSENTE', tv_bimanual:'AUSENTE', tv_flujo:'AUSENTE',
+  esp_paredes:'SONROSADAS', esp_cuello:'EUTRÓFICO', esp_oce:'CERRADO', esp_flujo:'AUSENTE' };
+
+const lim = s => U(s).replace(/\s+/g, ' ');
+const conPunto = t => { t = String(t || '').trim(); return !t || t.endsWith('.') ? t : t + '.'; };
+const listaY = l => l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + ' Y ' + l[l.length - 1];
+function romano(n){ n = +n || 0; if (!n) return '0'; const t = [[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]; let s = ''; for (const [v, r] of t) while (n >= v){ s += r; n -= v; } return s; }
+const numES = x => String(x).replace('.', ',');
+
+function ctxH(p, h){
+  const pat = patologiaDe(p);
+  return { p, h, pat, fem:p.sexo === 'F', g:k => (h[k] == null ? '' : String(h[k])), region:examenDe(pat)[0], dm:h.ap_dm === 'SÍ' };
+}
+/* Valores iniciales (como SurgyDocs C) + lo guardado; peso, talla y examen de la región vienen de la ficha */
+function histDe(p){
+  const h = { MOTIVO:'ELECTIVO', ea_procedencia:'LA LOCALIDAD', NACIONALIDAD:'VENEZOLANA', FECHA:hoyISO(), ea_ruta:RUTAS_EA[0], DX_L:p.diagnostico || '',
+    af_madre:'VIVA', af_padre:'VIVO', hb_tab_estado:'ACTUALMENTE SIGUE FUMANDO', hb_alc_frec:'OCASIONAL', hb_alc_emb:'SIN LLEGAR A LA EMBRIAGUEZ',
+    hb_caf_tipo:'NEGRO', hb_caf_azu:'CON AZÚCAR',
+    EF_GENERAL:'NIEGA PÉRDIDA O AUMENTO DE PESO, TEMBLORES.', EF_CABEZA:'NIEGA CEFALEA, MAREOS.', EF_OIDOS:'NIEGA TINNITUS, HIPOACUSIA.',
+    EF_OJOS:'NIEGA FOTOFOBIA, USO DE ANTEOJOS.', EF_NARIZ:'NIEGA EPISTAXIS, SINUSITIS.', EF_BOCA:'NIEGA HALITOSIS.',
+    EF_CARDIO:'NIEGA PALPITACIONES, TAQUICARDIA.', EF_RESP:'NIEGA TOS, DISNEA.',
+    EF_GI:'REFIERE HÁBITOS EVACUATORIOS 01 VEZ AL DÍA, PASTOSAS, SIN PRESENCIA DE MOCO NI SANGRE.',
+    EF_GU:'REFIERE MICCIONES EN #5-6 VECES AL DÍA, CLARAS, NO FÉTIDAS.', EF_OSTEO:'NIEGA MIALGIAS, ARTRALGIAS.', EF_NERV:'NIEGA TICS, TEMBLORES.',
+    gi_regular:'EUMENORREICO', gi_acos:'NIEGA USO DE ACOS, IMPLANTES, PARCHES.', gi_diu:'NIEGA USO DE DIU.', gi_ets:'NIEGA ETS.',
+    tr_estado:'ACEPTA', tv_estado:'ACEPTA', esp_estado:'ACEPTA' };
+  Object.assign(h, EXAMEN_BASE, TR_NORMAL, TV_NORMAL);
+  Object.assign(h, p.hc || {});
+  h.EX_REGION = p.examen_fisico || ''; h.PESO = p.peso || ''; h.TALLA = p.talla || '';
+  return h;
+}
+
+const GEN = {
+  ENFERMEDAD(c){
+    const g = c.g, ed = edad(c.p.fecha_nac);
+    let s = `SE TRATA DE PACIENTE ${c.fem ? 'FEMENINA' : 'MASCULINO'} DE ${ed !== '' ? ed : '___'} AÑOS DE EDAD, NATURAL Y PROCEDENTE DE ${lim(g('ea_procedencia')) || 'LA LOCALIDAD'}`;
+    const t = lim(g('ea_tiempo')); s += ', QUIEN REFIERE INICIO DE ENFERMEDAD ACTUAL' + (t ? ` HACE ${t} APROXIMADAMENTE` : '');
+    const cu = lim(g('ea_cuadro')); if (cu) s += ` CARACTERIZADO POR ${cu}`;
+    const x = lim(g('ea_extra')); if (x) s += `, ${x}`;
+    s += ', RAZÓN POR LA CUAL ' + (lim(g('ea_ruta')) || RUTAS_EA[0]);
+    return s + ', DONDE SE VALORA Y SE PLANIFICA SU RESOLUCIÓN QUIRÚRGICA DE FORMA ELECTIVA.';
+  },
+  ANT_PERSONALES(c){
+    const g = c.g, pos = [], neg = [];
+    const cond = (sw, nombre, negado, desde, trat) => {
+      if (g(sw) === 'SÍ'){
+        let s = 'REFIERE ' + nombre; const d = lim(g(desde)), n = parseInt(d, 10);
+        if (String(n) === d) s += ' DESDE HACE ' + (n === 1 ? '1 AÑO' : n + ' AÑOS'); else if (d) s += ' DESDE ' + d;
+        if (lim(g(trat))) s += ', TRATADA ACTUALMENTE CON ' + lim(g(trat));
+        pos.push(s + '.');
+      } else neg.push(negado);
+    };
+    cond('ap_hta', 'HIPERTENSIÓN ARTERIAL SISTÉMICA', 'HIPERTENSIÓN ARTERIAL SISTÉMICA', 'ap_hta_desde', 'ap_hta_trat');
+    cond('ap_dm', 'DIABETES MELLITUS' + (lim(g('ap_dm_tipo')) ? ' ' + lim(g('ap_dm_tipo')) : ''), 'DIABETES MELLITUS', 'ap_dm_desde', 'ap_dm_trat');
+    if (g('ap_asma') === 'SÍ'){
+      let s = 'REFIERE ASMA BRONQUIAL'; if (lim(g('ap_asma_desde'))) s += ' DESDE ' + lim(g('ap_asma_desde'));
+      const a = parseInt(g('ap_asma_cr_anos'), 10), m = parseInt(g('ap_asma_cr_meses'), 10), t = [];
+      if (a > 0) t.push(a === 1 ? '1 AÑO' : a + ' AÑOS'); if (m > 0) t.push(m === 1 ? '1 MES' : m + ' MESES');
+      if (t.length) s += ', ÚLTIMA CRISIS HACE ' + t.join(' Y '); pos.push(s + '.');
+    } else neg.push('ASMA BRONQUIAL');
+    if (g('ap_alergia') === 'SÍ'){ const gr = lim(g('ap_alergia_grupo')); pos.push(gr ? `REFIERE ALERGIA A ${gr}.` : 'REFIERE ALERGIA A MEDICAMENTOS.'); }
+    else neg.push('ALERGIA A MEDICAMENTOS');
+    const partes = [...pos]; if (neg.length) partes.push('NIEGA ' + neg.join(', ') + '.');
+    if (lim(g('ap_otros'))) partes.push(conPunto(lim(g('ap_otros'))));
+    const q = lim(g('ap_quirurgicos')); partes.push(q ? `REFIERE ${conPunto(q)}` : 'NIEGA ANTECEDENTES QUIRÚRGICOS.');
+    return partes.join(' ');
+  },
+  ANT_FAMILIARES(c){
+    const g = c.g;
+    const prog = (rol, fem, est, ed, det) => { const e = lim(ed), d = lim(det);
+      if (est.startsWith('FALL')){ let s = `${rol} ${fem ? 'FALLECIDA' : 'FALLECIDO'}`; if (e) s += ` A LOS ${e} AÑOS`; if (d) s += ` POR ${d}`;
+        if (!e && !d) s += ' DESCONOCE CAUSA Y EDAD'; else if (!d) s += ' DESCONOCE CAUSA'; return s; }
+      let s = `${rol} ${fem ? 'VIVA' : 'VIVO'}`; if (e) s += ` DE ${e} AÑOS`; return s + (d ? `, ${d}` : fem ? ', APARENTEMENTE SANA' : ', APARENTEMENTE SANO'); };
+    const p = [prog('MADRE', true, g('af_madre') || 'VIVA', g('af_madre_edad'), g('af_madre_det')), prog('PADRE', false, g('af_padre') || 'VIVO', g('af_padre_edad'), g('af_padre_det'))];
+    if (lim(g('af_hermanos'))) p.push(lim(g('af_hermanos'))); if (lim(g('af_hijos'))) p.push(lim(g('af_hijos')));
+    return p.join('; ') + '.';
+  },
+  HABITOS(c){
+    const g = c.g, pos = [], neg = [];
+    if (g('hb_tab') === 'SÍ'){
+      const ini = parseInt(g('hb_tab_ini'), 10), cig = parseFloat(String(g('hb_tab_cig')).replace(',', '.')), ed = edad(c.p.fecha_nac);
+      const susp = g('hb_tab_estado') === 'SUSPENDIDO', hasta = parseInt(g('hb_tab_susp'), 10), fin = susp ? hasta : (ed === '' ? NaN : ed);
+      const anos = ini >= 0 && fin >= ini ? fin - ini : NaN;
+      let s = 'HÁBITO TABÁQUICO'; if (ini >= 0) s += ` DESDE LOS ${ini} AÑOS`;
+      if (susp) s += hasta >= 0 ? ` HASTA LOS ${hasta} AÑOS` : ', SUSPENDIDO'; else s += ' HASTA LA ACTUALIDAD';
+      s += ', TIPO CIGARRILLO'; if (cig >= 0) s += `, EN NÚMERO DE ${numES(cig)} AL DÍA`;
+      if (anos >= 0 && cig >= 0) s += `, IPA ${numES(Math.round(anos * cig / 20 * 10) / 10)}`;
+      pos.push(s);
+    } else neg.push('TABÁQUICO');
+    if (g('hb_alc') === 'SÍ'){ let s = 'HÁBITO ETÍLICO'; if (g('hb_alc_frec')) s += ' ' + g('hb_alc_frec'); if (lim(g('hb_alc_tipo'))) s += ' TIPO ' + lim(g('hb_alc_tipo')); if (g('hb_alc_emb')) s += ' ' + g('hb_alc_emb'); pos.push(s); }
+    else neg.push('ETÍLICO');
+    if (g('hb_caf') === 'SÍ'){ let s = 'HÁBITO CAFEICO DIARIO'; if (g('hb_caf_tipo')) s += ' TIPO ' + g('hb_caf_tipo'); if (g('hb_caf_azu')) s += ' ' + g('hb_caf_azu');
+      const n = parseInt(g('hb_caf_cant'), 10); if (n > 0) s += ` ${n} ${n === 1 ? 'TAZA' : 'TAZAS'} AL DÍA`; pos.push(s); }
+    else neg.push('CAFEICO');
+    let s = ''; if (pos.length) s = 'REFIERE ' + pos.join('; '); if (neg.length) s += (s ? '; ' : '') + 'NIEGA HÁBITO ' + listaY(neg); s += '.';
+    if (lim(g('OCUPACION'))) s += ` OCUPACIÓN: ${lim(g('OCUPACION'))}.`;
+    const rel = g('hb_religion'); if (rel) s += ` RELIGIÓN: ${c.fem && rel !== 'TESTIGO DE JEHOVÁ' && rel.endsWith('O') ? rel.slice(0, -1) + 'A' : rel}.`;
+    return s;
+  },
+  EF_GINE(c){
+    if (!c.fem) return ''; const g = c.g, p = [];
+    if (lim(g('gi_menarquia'))) p.push(`MENARQUIA ${lim(g('gi_menarquia'))} AÑOS.`); if (lim(g('gi_ciclo'))) p.push(`CICLO MENSTRUAL ${lim(g('gi_ciclo'))}.`);
+    if (g('gi_regular')) p.push(g('gi_regular') + '.'); if (lim(g('gi_prs'))) p.push(`PRS: ${lim(g('gi_prs'))} AÑOS.`); if (lim(g('gi_ps'))) p.push(`PS: ${lim(g('gi_ps'))}.`);
+    ['gi_acos','gi_diu','gi_ets'].forEach(k => { if (lim(g(k))) p.push(conPunto(lim(g(k)))); });
+    const n = k => { const v = parseInt(g(k), 10); return isNaN(v) ? null : v; }; const G = n('gi_g'), P = n('gi_p'), C = n('gi_c'), A = n('gi_a');
+    if (G != null || P != null || C != null || A != null){ const s = [romano(G) + 'G', romano(P) + 'P']; if (C > 0) s.push(romano(C) + 'C'); if (A > 0) s.push(romano(A) + 'A'); p.push(s.join(' ') + '.'); }
+    if (lim(g('gi_fur'))) p.push(`FUR: ${lim(g('gi_fur'))}.`);
+    return p.join(' ');
+  },
+  PF_TR(c){
+    const g = k => c.g(k) || (k === 'tr_estado' ? 'ACEPTA' : TR_NORMAL[k] || '');
+    if (g('tr_estado') === 'NO ACEPTA') return NO_ACEPTA; if (g('tr_estado') !== 'ACEPTA') return '';
+    const x = []; if (g('tr_esfinter')) x.push('ESFÍNTER ' + g('tr_esfinter'));
+    const vacia = g('tr_heces') === 'AUSENTES';
+    if (g('tr_temperatura')) x.push('AMPOLLA RECTAL ' + g('tr_temperatura') + (vacia ? ', VACÍA' : '')); else if (vacia) x.push('AMPOLLA RECTAL VACÍA');
+    if (g('tr_heces') === 'PRESENTES'){ const col = g('tr_heces_color');
+      x.push(!col ? 'SE EVIDENCIAN HECES EN DEDO DE GUANTE' : col === 'CON SANGRE' ? 'SE EVIDENCIAN HECES CON SANGRE EN DEDO DE GUANTE' : `SE EVIDENCIAN HECES ${col} EN DEDO DE GUANTE`); }
+    if (g('tr_fondo')) x.push((c.fem ? 'FONDO DE SACO ' : 'ESPACIO RECTOVESICAL ') + g('tr_fondo'));
+    if (g('tr_masa') === 'PALPABLE') x.push('CON MASA PALPABLE'); if (lim(c.g('tr_otros'))) x.push(lim(c.g('tr_otros')));
+    return conPunto(x.join(', '));
+  },
+  PF_TV(c){
+    if (!c.fem) return ''; const g = k => c.g(k) || (k === 'tv_estado' ? 'ACEPTA' : TV_NORMAL[k] || '');
+    if (g('tv_estado') === 'NO ACEPTA') return NO_ACEPTA; if (g('tv_estado') !== 'ACEPTA') return '';
+    const x = [], vag = [g('tv_tono'), g('tv_temp')].filter(Boolean); if (vag.length) x.push('VAGINA ' + vag.join(', '));
+    if (g('tv_cuello')) x.push('CUELLO ' + g('tv_cuello'));
+    if (g('tv_dolor') === 'PRESENTE') x.push('DOLOROSO A LA LATERALIZACIÓN' + (g('tv_lateral') ? ' ' + g('tv_lateral') : '')); else if (g('tv_dolor') === 'AUSENTE') x.push('NO DOLOROSO A LA LATERALIZACIÓN');
+    if (g('tv_bimanual') === 'PRESENTE') x.push('DOLOROSO A LA PALPACIÓN BIMANUAL'); else if (g('tv_bimanual') === 'AUSENTE') x.push('NO DOLOROSO A LA PALPACIÓN BIMANUAL');
+    if (g('tv_flujo') === 'PRESENTE') x.push('CON FLUJO AL TACTO' + (lim(g('tv_flujo_car')) ? ': ' + lim(g('tv_flujo_car')) : '')); else if (g('tv_flujo') === 'AUSENTE') x.push('SIN FLUJO AL TACTO');
+    if (g('tv_masa') === 'PRESENTES') x.push('MASAS PALPABLES'); else if (g('tv_masa') === 'AUSENTES') x.push('SIN MASAS PALPABLES');
+    if (lim(c.g('tv_otros'))) x.push(lim(c.g('tv_otros')));
+    return conPunto(x.join(', '));
+  },
+  PF_ESPEC(c){
+    if (!c.fem) return ''; const g = k => c.g(k) || (k === 'esp_estado' ? 'ACEPTA' : TV_NORMAL[k] || '');
+    if (g('esp_estado') === 'NO ACEPTA') return NO_ACEPTA; if (g('esp_estado') !== 'ACEPTA') return '';
+    const x = ['VAGINA PERMEABLE']; if (g('esp_paredes')) x.push('PAREDES ' + g('esp_paredes')); if (g('esp_cuello')) x.push('CUELLO ' + g('esp_cuello')); if (g('esp_oce')) x.push('OCE ' + g('esp_oce'));
+    if (g('esp_flujo') === 'PRESENTE'){ const d = [g('esp_flujo_color'), lim(g('esp_flujo_car'))].filter(Boolean); x.push('SE EVIDENCIA FLUJO' + (d.length ? ' ' + d.join(', ') : '')); }
+    else if (g('esp_flujo') === 'AUSENTE') x.push('NO SE EVIDENCIA FLUJO');
+    if (lim(c.g('esp_otros'))) x.push(lim(c.g('esp_otros')));
+    return conPunto(x.join(', '));
+  },
+};
+const txt = (c, k) => lim(c.g(k)) || (GEN[k] ? GEN[k](c) : '');
+
+/* Secciones del editor: f = [clave, etiqueta, tipo, opciones|extra] */
+const opt = (k, t, o, vis) => ({ k, t, ty:'opt', o, vis });
+const fld = (k, t, ty, extra) => Object.assign({ k, t, ty:ty || 'text' }, extra || {});
+const siK = k => c => c.g(k) === "SÍ";
+const HSEC = [
+  { id:'ficha', t:'PARTE I · IDENTIFICACIÓN (CUADRO INSTITUCIONAL)', f:[
+    fld('FECHA', 'FECHA DE INGRESO', 'date'), fld('HORA', 'HORA', 'text', { ph:'EJ: 8:00AM' }), fld('UBICACION', 'UBICACIÓN (OPCIONAL)'),
+    fld('LUGAR_NAC', 'LUGAR DE NACIMIENTO'), fld('NACIONALIDAD', 'NACIONALIDAD'), fld('OCUPACION', 'OCUPACIÓN'),
+    fld('ea_procedencia', 'NATURAL Y PROCEDENTE DE'),
+    fld('EMERG_NOMBRE', 'EN CASO DE EMERGENCIA AVISAR A (APELLIDO Y NOMBRE)'), fld('EMERG_PARENTESCO', 'PARENTESCO'), fld('EMERG_DIR', 'DIRECCIÓN DEL CONTACTO') ]},
+  { id:'ea', t:'PARTE I · MOTIVO DE CONSULTA Y ENFERMEDAD ACTUAL', f:[
+    fld('MOTIVO', 'MOTIVO DE CONSULTA'),
+    opt('el_lado', 'LADO DE LA HERNIA', ['DERECHA','IZQUIERDA','BILATERAL'], c => c.pat === 'HERNIA INGUINAL'),
+    fld('ea_tiempo', 'INICIO DE LA ENFERMEDAD: HACE', 'text', { ph:'EJ: 1 AÑO, 6 MESES' }),
+    fld('ea_cuadro', 'CARACTERIZADO POR', 'area', { sug:c => (CUADROS[c.pat] || []).map(s => s.replace('{LADO}', c.g('el_lado') || 'DERECHA')) }),
+    fld('ea_extra', 'ADEMÁS (OPCIONAL)', 'area', { ph:'EJ: ACOMPAÑADO DE DOLOR DE LEVE INTENSIDAD' }),
+    fld('ea_ruta', 'RAZÓN POR LA CUAL', 'opt1', { o:RUTAS_EA }),
+    fld('ENFERMEDAD', 'ENFERMEDAD ACTUAL (VACÍO = SE REDACTA SOLA CON LO DE ARRIBA)', 'area', { gen:true, min:120 }),
+    fld('DX_L', 'DIAGNÓSTICOS DE INGRESO (UNO POR RENGLÓN)', 'area') ]},
+  { id:'ap', t:'PARTE II · ANTECEDENTES PERSONALES', f:[
+    opt('ap_hta', 'HIPERTENSIÓN ARTERIAL SISTÉMICA', SN), fld('ap_hta_desde', 'HTA: DESDE HACE (AÑOS)', 'num', { vis:siK('ap_hta') }), fld('ap_hta_trat', 'HTA: TRATAMIENTO', 'text', { vis:siK('ap_hta'), ph:'EJ: LOSARTÁN POTÁSICO 50MG VO OD' }),
+    opt('ap_dm', 'DIABETES MELLITUS', SN), opt('ap_dm_tipo', 'DM: TIPO', ['TIPO 1','TIPO 2'], siK('ap_dm')), fld('ap_dm_desde', 'DM: DESDE HACE (AÑOS)', 'num', { vis:siK('ap_dm') }), fld('ap_dm_trat', 'DM: TRATAMIENTO', 'text', { vis:siK('ap_dm') }),
+    opt('ap_asma', 'ASMA BRONQUIAL', SN), fld('ap_asma_desde', 'ASMA DESDE', 'text', { vis:siK('ap_asma'), ph:'EJ: LA INFANCIA' }), fld('ap_asma_cr_anos', 'ÚLTIMA CRISIS HACE (AÑOS)', 'num', { vis:siK('ap_asma') }), fld('ap_asma_cr_meses', 'ÚLTIMA CRISIS HACE (MESES)', 'num', { vis:siK('ap_asma') }),
+    opt('ap_alergia', 'ALERGIA A MEDICAMENTOS', SN), fld('ap_alergia_grupo', 'ALERGIA A', 'text', { vis:siK('ap_alergia'), ph:'EJ: PENICILINAS' }),
+    fld('ap_otros', 'OTRAS PATOLOGÍAS (TEXTO LIBRE)', 'area'), fld('ap_quirurgicos', 'ANTECEDENTES QUIRÚRGICOS (VACÍO = NIEGA)', 'area', { ph:'EJ: COLECISTECTOMÍA ABIERTA HACE 20 AÑOS SIN COMPLICACIONES' }),
+    fld('ANT_PERSONALES', 'ANTECEDENTES PERSONALES (VACÍO = SE REDACTA SOLO)', 'area', { gen:true }) ]},
+  { id:'af', t:'PARTE II · ANTECEDENTES FAMILIARES', f:[
+    opt('af_madre', 'MADRE', ['VIVA','FALLECIDA']), fld('af_madre_edad', 'MADRE: EDAD (ACTUAL O AL FALLECER)', 'num'), fld('af_madre_det', 'MADRE: PATOLOGÍA O CAUSA DE MUERTE (VACÍO = APARENTEMENTE SANA)'),
+    opt('af_padre', 'PADRE', ['VIVO','FALLECIDO']), fld('af_padre_edad', 'PADRE: EDAD (ACTUAL O AL FALLECER)', 'num'), fld('af_padre_det', 'PADRE: PATOLOGÍA O CAUSA DE MUERTE (VACÍO = APARENTEMENTE SANO)'),
+    fld('af_hermanos', 'HERMANOS', 'area', { ph:'EJ: 5 HERMANOS, 3 VIVOS APARENTEMENTE SANOS Y 2 FALLECIDOS POR IAM' }), fld('af_hijos', 'HIJOS', 'area', { ph:'EJ: 3 HIJOS VIVOS APARENTEMENTE SANOS' }),
+    fld('ANT_FAMILIARES', 'ANTECEDENTES FAMILIARES (VACÍO = SE REDACTA SOLO)', 'area', { gen:true }) ]},
+  { id:'hb', t:'PARTE II · HÁBITOS PSICOBIOLÓGICOS', f:[
+    opt('hb_tab', 'HÁBITO TABÁQUICO', SN), fld('hb_tab_ini', 'EDAD DE INICIO', 'num', { vis:siK('hb_tab') }),
+    opt('hb_tab_estado', 'ESTADO ACTUAL', ['ACTUALMENTE SIGUE FUMANDO','SUSPENDIDO'], siK('hb_tab')), fld('hb_tab_susp', 'EDAD EN QUE LO SUSPENDIÓ', 'num', { vis:c => c.g('hb_tab') === 'SÍ' && c.g('hb_tab_estado') === 'SUSPENDIDO' }),
+    fld('hb_tab_cig', 'CIGARRILLOS POR DÍA', 'num', { vis:siK('hb_tab') }),
+    opt('hb_alc', 'HÁBITO ETÍLICO', SN), opt('hb_alc_frec', 'FRECUENCIA', ['OCASIONAL','SEMANAL','DIARIO'], siK('hb_alc')), fld('hb_alc_tipo', 'TIPO', 'text', { vis:siK('hb_alc'), ph:'EJ: RON, CERVEZA' }),
+    opt('hb_alc_emb', 'EMBRIAGUEZ', ['SIN LLEGAR A LA EMBRIAGUEZ','LLEGANDO A LA EMBRIAGUEZ'], siK('hb_alc')),
+    opt('hb_caf', 'HÁBITO CAFEICO', SN), opt('hb_caf_tipo', 'TIPO DE CAFÉ', ['NEGRO','CON LECHE'], siK('hb_caf')), opt('hb_caf_azu', 'AZÚCAR', ['CON AZÚCAR','SIN AZÚCAR'], siK('hb_caf')), fld('hb_caf_cant', 'TAZAS AL DÍA', 'num', { vis:siK('hb_caf') }),
+    opt('hb_religion', 'RELIGIÓN (IMPORTANTE PARA TRANSFUSIONES)', ['CATÓLICO','CRISTIANO','EVANGÉLICO','TESTIGO DE JEHOVÁ']),
+    fld('HABITOS', 'HÁBITOS PSICOBIOLÓGICOS (VACÍO = SE REDACTA SOLO, CON OCUPACIÓN Y RELIGIÓN)', 'area', { gen:true }) ]},
+  { id:'fun', t:'PARTE II · EXAMEN FUNCIONAL', f:[
+    fld('EF_GENERAL', 'GENERAL'), fld('EF_CABEZA', 'CABEZA'), fld('EF_OIDOS', 'OÍDOS'), fld('EF_OJOS', 'OJOS'), fld('EF_NARIZ', 'NARIZ'), fld('EF_BOCA', 'BOCA'),
+    fld('EF_CARDIO', 'CARDIOVASCULAR'), fld('EF_RESP', 'RESPIRATORIO'), fld('EF_GI', 'GASTROINTESTINAL', 'area'), fld('EF_GU', 'GENITOURINARIO', 'area'),
+    fld('EF_OSTEO', 'OSTEOMUSCULAR'), fld('EF_NERV', 'NERVIOSO Y MENTAL') ]},
+  { id:'gine', t:'PARTE II · HÁBITO GINECOLÓGICO', vis:c => c.fem, f:[
+    fld('gi_menarquia', 'MENARQUIA (EDAD)', 'num'), fld('gi_ciclo', 'CICLO MENSTRUAL', 'text', { ph:'EJ: 6/28' }),
+    opt('gi_regular', 'CARACTERÍSTICAS DEL CICLO', ['EUMENORREICO','HIPERMENORREICO','HIPOMENORREICO','DISMENORREICO','POLIMENORREICO','OLIGOMENORREICO']),
+    fld('gi_prs', 'PRIMERA RELACIÓN SEXUAL (EDAD)', 'num'), fld('gi_ps', 'PAREJAS SEXUALES', 'num'),
+    fld('gi_acos', 'ANTICONCEPTIVOS'), fld('gi_diu', 'DIU'), fld('gi_ets', 'ENFERMEDADES DE TRANSMISIÓN SEXUAL'),
+    fld('gi_g', 'GESTAS', 'num'), fld('gi_p', 'PARTOS', 'num'), fld('gi_c', 'CESÁREAS', 'num'), fld('gi_a', 'ABORTOS', 'num'), fld('gi_fur', 'FECHA DE ÚLTIMA REGLA', 'text', { ph:'DD/MM/AAAA' }),
+    fld('EF_GINE', 'GINECOLÓGICO (VACÍO = SE REDACTA SOLO)', 'area', { gen:true }) ]},
+  { id:'ex', t:'PARTE III · SIGNOS VITALES Y EXAMEN FÍSICO', f:[
+    fld('FC', 'FC (LPM)', 'num'), fld('FR', 'FR (RPM)', 'num'), fld('TA', 'TA (MMHG)', 'text', { ph:'EJ: 120/80' }), fld('SATO2', 'SATO2 (%)', 'num'),
+    fld('GLICEMIA', 'GLICEMIA CAPILAR (MG/DL)', 'num', { vis:c => c.dm }),
+    fld('PESO', 'PESO (KG)', 'num'), fld('TALLA', 'TALLA (CM)', 'num'),
+    fld('PF_PIEL', 'PIEL', 'area', { min:46 }), fld('PF_CABEZA', 'CABEZA', 'area', { min:46 }), fld('PF_OJOS', 'OJOS', 'area', { min:46 }), fld('PF_OIDOS', 'OÍDOS', 'area', { min:46 }),
+    fld('PF_NARIZ', 'NARIZ', 'area', { min:46 }), fld('PF_BOCA', 'BOCA', 'area', { min:46 }),
+    fld('PF_CUELLO', 'CUELLO', 'area', { min:46, vis:c => c.region !== 'CUELLO' }), fld('PF_GANGLIOS', 'GANGLIOS LINFÁTICOS', 'area', { min:46 }), fld('PF_TORAX', 'TÓRAX', 'area'),
+    fld('PF_ABDOMEN', 'ABDOMEN', 'area', { vis:c => c.region !== 'ABDOMEN' }),
+    fld('EX_REGION', '', 'area', { min:130, region:true }),
+    fld('PF_EXT', 'EXTREMIDADES', 'area', { min:46 }), fld('PF_NEURO', 'NEUROLÓGICO', 'area', { min:46 }) ]},
+  { id:'tr', t:'PARTE III · TACTO RECTAL', f:[
+    opt('tr_estado', 'EXPLORACIÓN', ['ACEPTA','NO ACEPTA','NO APLICA']),
+    opt('tr_esfinter', 'ESFÍNTER', ['NORMOTÓNICO','HIPOTÓNICO','HIPERTÓNICO'], c => c.g('tr_estado') === 'ACEPTA'),
+    opt('tr_temperatura', 'AMPOLLA RECTAL', ['NORMOTÉRMICA','HIPERTÉRMICA','HIPOTÉRMICA'], c => c.g('tr_estado') === 'ACEPTA'),
+    opt('tr_heces', 'HECES EN DEDO DE GUANTE', ['PRESENTES','AUSENTES'], c => c.g('tr_estado') === 'ACEPTA'),
+    opt('tr_heces_color', 'HECES', ['MARRONES','OSCURAS','CON SANGRE'], c => c.g('tr_estado') === 'ACEPTA' && c.g('tr_heces') === 'PRESENTES'),
+    opt('tr_fondo', 'FONDO DE SACO / ESPACIO RECTOVESICAL', ['NO ABOMBADO','ABOMBADO'], c => c.g('tr_estado') === 'ACEPTA'),
+    opt('tr_masa', 'MASA', ['NO PALPABLE','PALPABLE'], c => c.g('tr_estado') === 'ACEPTA'),
+    fld('tr_otros', 'OTROS HALLAZGOS', 'area', { vis:c => c.g('tr_estado') === 'ACEPTA' }),
+    fld('PF_TR', 'TACTO RECTAL (VACÍO = SE REDACTA SOLO)', 'area', { gen:true }) ]},
+  { id:'tv', t:'PARTE III · TACTO VAGINAL Y ESPECULOSCOPIA', vis:c => c.fem, f:[
+    opt('tv_estado', 'TACTO VAGINAL: LA PACIENTE', ['ACEPTA','NO ACEPTA','NO APLICA']),
+    opt('tv_tono', 'VAGINA: TONO', ['NORMOTÓNICA','HIPOTÓNICA','HIPERTÓNICA'], c => c.g('tv_estado') === 'ACEPTA'),
+    opt('tv_temp', 'VAGINA: TEMPERATURA', ['NORMOTÉRMICA','HIPERTÉRMICA','HIPOTÉRMICA'], c => c.g('tv_estado') === 'ACEPTA'),
+    opt('tv_cuello', 'CUELLO', ['CENTRADO','POSTERIOR','ANTERIOR','LATERALIZADO'], c => c.g('tv_estado') === 'ACEPTA'),
+    opt('tv_dolor', 'DOLOR A LA LATERALIZACIÓN', ['AUSENTE','PRESENTE'], c => c.g('tv_estado') === 'ACEPTA'),
+    opt('tv_lateral', 'HACIA', ['DERECHA','IZQUIERDA','BILATERAL'], c => c.g('tv_estado') === 'ACEPTA' && c.g('tv_dolor') === 'PRESENTE'),
+    opt('tv_bimanual', 'DOLOR A LA PALPACIÓN BIMANUAL', ['AUSENTE','PRESENTE'], c => c.g('tv_estado') === 'ACEPTA'),
+    opt('tv_flujo', 'FLUJO AL TACTO', ['AUSENTE','PRESENTE'], c => c.g('tv_estado') === 'ACEPTA'),
+    fld('tv_flujo_car', 'CARACTERÍSTICAS DEL FLUJO', 'text', { vis:c => c.g('tv_estado') === 'ACEPTA' && c.g('tv_flujo') === 'PRESENTE' }),
+    opt('tv_masa', 'MASAS PALPABLES', ['PRESENTES','AUSENTES'], c => c.g('tv_estado') === 'ACEPTA'),
+    fld('PF_TV', 'TACTO VAGINAL (VACÍO = SE REDACTA SOLO)', 'area', { gen:true }),
+    opt('esp_estado', 'ESPECULOSCOPIA: LA PACIENTE', ['ACEPTA','NO ACEPTA','NO APLICA']),
+    opt('esp_paredes', 'PAREDES VAGINALES', ['SONROSADAS','ERITEMATOSAS','EDEMATOSAS'], c => c.g('esp_estado') === 'ACEPTA'),
+    opt('esp_cuello', 'CUELLO', ['EUTRÓFICO','ERITEMATOSO','FRIABLE','HIPERTRÓFICO','CON LESIÓN'], c => c.g('esp_estado') === 'ACEPTA'),
+    opt('esp_oce', 'OCE', ['CERRADO','ENTREABIERTO','ABIERTO'], c => c.g('esp_estado') === 'ACEPTA'),
+    opt('esp_flujo', 'FLUJO', ['AUSENTE','PRESENTE'], c => c.g('esp_estado') === 'ACEPTA'),
+    opt('esp_flujo_color', 'FLUJO: COLOR', ['BLANQUECINO','AMARILLENTO','VERDOSO','SANGUINOLENTO','ACHOCOLATADO','TRANSPARENTE'], c => c.g('esp_estado') === 'ACEPTA' && c.g('esp_flujo') === 'PRESENTE'),
+    fld('esp_flujo_car', 'FLUJO: OTRAS CARACTERÍSTICAS', 'text', { vis:c => c.g('esp_estado') === 'ACEPTA' && c.g('esp_flujo') === 'PRESENTE' }),
+    fld('PF_ESPEC', 'ESPECULOSCOPIA (VACÍO = SE REDACTA SOLA)', 'area', { gen:true }) ]},
+];
+
+/* ---------- editor ---------- */
+function campoH(f, c){
+  if (f.vis && !f.vis(c)) return '';
+  const val = c.g(f.k); let lab = f.t, inp = '', extra = '';
+  if (f.region){
+    const [reg, tpl] = examenDe(c.pat); lab = 'EXAMEN DE LA ' + (reg.startsWith('REGIÓN') ? '' : 'REGIÓN: ') + reg + ' (SEGÚN LA PATOLOGÍA)';
+    if (tpl) extra = `<button class="link" data-act="plantillaEF" data-to="hk-EX_REGION" data-pat="${esc(c.pat)}">USAR PLANTILLA DE ${reg}</button>`;
+  }
+  const id = 'hk-' + f.k;
+  if (f.ty === 'area') inp = `<textarea class="i" id="${id}" data-hk="${f.k}" style="min-height:${f.min || 70}px" placeholder="${esc(f.ph || '')}">${esc(val)}</textarea>`;
+  else if (f.ty === 'date') inp = `<input class="i" type="date" id="${id}" data-hk="${f.k}" value="${esc(val)}">`;
+  else if (f.ty === 'num') inp = `<input class="i" id="${id}" inputmode="decimal" data-hk="${f.k}" value="${esc(val)}">`;
+  else if (f.ty === 'opt' || f.ty === 'opt1') inp = `<div class="hopts ${f.ty === 'opt1' ? 'col' : ''}">${f.o.map(o => `<button class="chip ${val === o ? 'on' : ''}" data-act="hopt" data-k="${f.k}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+  else inp = `<input class="i" id="${id}" data-hk="${f.k}" value="${esc(val)}" placeholder="${esc(f.ph || '')}">`;
+  if (f.sug){ const s = f.sug(c); if (s.length) extra += `<div class="sug" style="margin-top:6px">${s.map(x => `<button class="sg" data-act="hsug" data-k="${f.k}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`; }
+  if (f.gen){ const prev = GEN[f.k](c);
+    extra += `<div class="small muted" style="margin-top:6px">${val.trim() ? 'SE USA LO ESCRITO. ' : 'ASÍ SALDRÁ: '}${val.trim() ? '' : esc(prev)}</div>
+      <button class="mini" data-act="hgen" data-k="${f.k}" style="margin-top:6px">${val.trim() ? 'VOLVER A REDACTAR DESDE LAS OPCIONES' : 'COPIAR AQUÍ PARA EDITARLO'}</button>`; }
+  return `<div><label class="f">${lab}</label>${inp}${extra}</div>`;
+}
+function vHist(){
+  const st = S.hist; if (!st || st.id !== view().id) return '<div class="empty">CARGANDO…</div>';
+  const c = ctxH(st.p, st.h);
+  return `<div class="card sec"><div class="small muted">FORMATO DE HISTORIA DEL ${HOSPITAL} (PARTES I, II Y III). TODO LO QUE DEJES SIN TOCAR SALE COMO NORMAL; LOS DATOS DE LA FICHA SE TOMAN SOLOS.</div>
+    <div class="acts"><button class="btn" data-act="guardarHist">${icon('check')}GUARDAR</button><button class="btn sec2" data-act="verDoc">${icon('open')}VER / IMPRIMIR</button></div></div>
+    ${HSEC.filter(s => !s.vis || s.vis(c)).map(s => { const ab = st.open[s.id];
+      return `<div class="card sec"><button class="hsec" data-act="hsec" data-id="${s.id}"><span>${s.t}</span><b>${ab ? '−' : '+'}</b></button>${ab ? s.f.map(f => campoH(f, c)).join('') : ''}</div>`; }).join('')}
+    <button class="btn mt" data-act="guardarHist">${icon('check')}GUARDAR HISTORIA</button>`;
+}
+function abrirHist(){
+  const p = S.det.p; S.hist = { id:p.id, p, h:histDe(p), open:{ ea:true }, dirty:false, logged:false };
+  go('hist', { id:p.id });
+}
+async function guardarHist(){
+  const st = S.hist; const h = {};
+  Object.entries(st.h).forEach(([k, val]) => { h[k] = typeof val === 'string' && k !== 'FECHA' ? val.trim().toUpperCase() : val; });
+  const num = x => { const n = parseFloat(String(x || '').replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
+  const patch = { examen_fisico:h.EX_REGION || null, peso:num(h.PESO), talla:num(h.TALLA) };
+  if (patch.talla && patch.talla < 3) patch.talla = Math.round(patch.talla * 100);
+  delete h.EX_REGION; delete h.PESO; delete h.TALLA; patch.hc = h;
+  const p = await DB.update('pacientes', st.p.id, patch);
+  if (!st.logged){ await log(st.p.id, 'ACTUALIZÓ LA HISTORIA CLÍNICA'); st.logged = true; }
+  st.p = p; st.dirty = false;
+  const i = S.pacientes.findIndex(x => x.id === p.id); if (i >= 0) S.pacientes[i] = p;
+  if (S.det && S.det.id === p.id) S.det.p = p;
+}
+
+/* ---------- documento ---------- */
+function docHist(p, h){
+  const c = ctxH(p, h), g = c.g, ed = edad(p.fecha_nac);
+  const par = (etq, t, sep) => t ? `<p style="margin-bottom:${sep || 9}px"><span class="lb">${etq}</span> ${esc(conPunto(t))}</p>` : '';
+  const val = x => esc(x || '');
+  const fechaTxt = (fmtF(g('FECHA')) + '  ' + lim(g('HORA'))).trim();
+  const nombre = `${U(p.nombres)} ${U(p.apellidos)}`.trim();
+  const dx = String(g('DX_L') || p.diagnostico || '').split('\n').map(x => lim(x.replace(/^[-•\d.\s]+/, ''))).filter(Boolean);
+  // Parte I
+  const cuadro = `<table class="cuadro">
+    <tr><td colspan="2"><b>CENTRO ASISTENCIAL:</b> ${HOSPITAL}</td><td><b>HISTORIA N°:</b> ${val(p.historia)}</td></tr>
+    <tr><td colspan="2"><b>SERVICIO:</b> CIRUGÍA GENERAL</td><td><b>UBICACIÓN:</b> ${val(g('UBICACION'))}</td></tr>
+    <tr><td colspan="3"><b>APELLIDOS Y NOMBRES:</b> ${val(U(p.apellidos) + ', ' + U(p.nombres))}</td></tr>
+    <tr><td><b>CÉDULA DE IDENTIDAD:</b> ${val(p.cedula)}</td><td colspan="2"><b>LUGAR DE NACIMIENTO:</b> ${val(lim(g('LUGAR_NAC')))}</td></tr>
+    <tr><td><b>FECHA DE NACIMIENTO:</b> ${p.fecha_nac ? fmtF(p.fecha_nac) : ''}</td><td><b>EDAD:</b> ${ed !== '' ? ed + ' AÑOS' : ''}</td><td><b>NACIONALIDAD:</b> ${val(lim(g('NACIONALIDAD')))}</td></tr>
+    <tr><td colspan="3"><b>OCUPACIÓN:</b> ${val(lim(g('OCUPACION')))}</td></tr>
+    <tr><td colspan="3"><b>DIRECCIÓN DE HABITACIÓN:</b> ${val(p.direccion)}${p.telefono ? ' · <b>TELÉFONO:</b> ' + val(p.telefono) : ''}</td></tr>
+    <tr><td colspan="3" class="cab"><b>EN CASO DE EMERGENCIA AVISAR A:</b></td></tr>
+    <tr><td colspan="2"><b>APELLIDO Y NOMBRE:</b> ${val(lim(g('EMERG_NOMBRE')))}</td><td><b>PARENTESCO:</b> ${val(lim(g('EMERG_PARENTESCO')))}</td></tr>
+    <tr><td colspan="3"><b>DIRECCIÓN:</b> ${val(lim(g('EMERG_DIR')))}</td></tr>
+    <tr><td colspan="2"><b>FECHA DE INGRESO:</b> ${fmtF(g('FECHA'))}</td><td><b>HORA:</b> ${val(lim(g('HORA')))}</td></tr></table>`;
+  const hoja1 = `<div class="hoja">${cuadro}<div class="banda">PARTE I</div>
+    <div class="linea"><span><span class="lb">FECHA:</span> ${esc(fechaTxt)}</span><span><span class="lb">NOMBRE Y APELLIDO:</span> ${esc(nombre)}${ed !== '' ? ' ' + ed + ' AÑOS' : ''}</span></div>
+    <p><span class="lb">MOTIVO DE CONSULTA</span>: “${esc(lim(g('MOTIVO')) || 'ELECTIVO')}”</p>
+    <p><span class="lb">ENFERMEDAD ACTUAL</span>: ${esc(conPunto(txt(c, 'ENFERMEDAD').replace(/\.$/, '')))}</p>
+    <p class="izq" style="margin-bottom:4px"><span class="lb">DIAGNÓSTICOS DE INGRESO:</span></p>
+    ${dx.map((d, i) => `<p class="izq dx">${i + 1}. ${esc(d.replace(/\.$/, ''))}.</p>`).join('') || '<p>&nbsp;</p>'}
+    <hr><p class="izq" style="margin:0"><span class="lb">FECHA DE EGRESO:</span></p><p class="izq" style="margin:0 0 18px"><span class="lb">INTERVENCIÓN:</span></p><p class="izq"><span class="lb">DIAGNÓSTICOS DE EGRESO:</span></p></div>`;
+  // Parte II
+  const fun = [['EF_GENERAL','GENERAL'],['EF_CABEZA','CABEZA'],['EF_OIDOS','OÍDOS'],['EF_OJOS','OJOS'],['EF_NARIZ','NARIZ'],['EF_BOCA','BOCA'],['EF_CARDIO','CARDIOVASCULAR'],
+    ['EF_RESP','RESPIRATORIO'],['EF_GI','GASTROINTESTINAL'],['GINE','GINECOLÓGICO'],['EF_GU','GENITOURINARIO'],['EF_OSTEO','OSTEOMUSCULAR'],['EF_NERV','NERVIOSO Y MENTAL']];
+  const hoja2 = `<div class="hoja"><div class="banda">PARTE II</div>
+    ${par('ANTECEDENTES PERSONALES:', txt(c, 'ANT_PERSONALES'), 12)}${par('ANTECEDENTES FAMILIARES:', txt(c, 'ANT_FAMILIARES'), 12)}${par('HÁBITOS PSICOBIOLÓGICOS:', txt(c, 'HABITOS'), 12)}
+    <div class="subt">EXAMEN FUNCIONAL</div>
+    ${fun.map(([k, n]) => par(n + ':', k === 'GINE' ? (c.fem ? txt(c, 'EF_GINE') : '') : lim(g(k)) || (k === 'EF_OIDOS' ? 'NIEGA TINNITUS, HIPOACUSIA.' : ''), 3)).join('')}</div>`;
+  // Parte III
+  const sv = [];
+  if (lim(g('FC'))) sv.push(`FC: ${lim(g('FC'))} LPM`); if (lim(g('FR'))) sv.push(`FR: ${lim(g('FR'))} RPM`); if (lim(g('TA'))) sv.push(`TA: ${lim(g('TA'))}MMHG`);
+  if (lim(g('SATO2'))) sv.push(`SATO2: ${lim(g('SATO2'))}% A/A`); if (c.dm && lim(g('GLICEMIA'))) sv.push(`GLICEMIA: ${numES(lim(g('GLICEMIA')))} MG/DL`);
+  const peso = parseFloat(String(g('PESO')).replace(',', '.')); let talla = parseFloat(String(g('TALLA')).replace(',', '.')); if (talla > 3) talla /= 100;
+  const an = []; if (peso > 0) an.push(`PESO: ${numES(peso)} KG`); if (talla > 0) an.push(`TALLA: ${numES(talla.toFixed(2))} MTS`);
+  if (peso > 0 && talla > 0) an.push(`IMC: ${numES((peso / (talla * talla)).toFixed(1))} KG/M2`);
+  const reg = c.region, rt = lim(g('EX_REGION'));
+  const orden = [['PF_PIEL','PIEL'],['PF_CABEZA','CABEZA'],['PF_OJOS','OJOS'],['PF_OIDOS','OÍDOS'],['PF_NARIZ','NARIZ'],['PF_BOCA','BOCA'],['PF_CUELLO','CUELLO'],
+    ['PF_GANGLIOS','GANGLIOS LINFÁTICOS'],['PF_TORAX','TÓRAX'],['PF_ABDOMEN','ABDOMEN'],['EX_REGION',''],['PF_EXT','EXTREMIDADES'],['PF_NEURO','NEUROLÓGICO']];
+  const regs = [];
+  orden.forEach(([k, n]) => {
+    if (n === 'EXTREMIDADES'){
+      const tr = txt(c, 'PF_TR'); if (tr) regs.push(['TACTO RECTAL', tr]);
+      if (c.fem){ const tv = txt(c, 'PF_TV'), es = txt(c, 'PF_ESPEC'); if (tv) regs.push(['TACTO VAGINAL', tv]); if (es) regs.push(['ESPECULOSCOPIA', es]); }
+    }
+    if (k === 'EX_REGION'){ if (rt && !orden.some(o => o[1] === reg)) regs.push([reg, rt]); }
+    else if (n === reg && rt) regs.push([n, rt]);
+    else { const t = lim(g(k)) || EXAMEN_BASE[k] || ''; if (t) regs.push([n, t]); }
+  });
+  const hoja3 = `<div class="hoja"><div class="banda">PARTE III</div><div class="subt" style="margin-top:0">EXAMEN FÍSICO</div>
+    ${sv.length ? `<p class="cen">${esc(sv.join(' ; '))}</p>` : ''}${an.length ? `<p class="cen">${esc(an.join(' ; '))}.</p>` : ''}<p>&nbsp;</p>
+    ${regs.map(([n, t]) => par(n + ':', t)).join('')}</div>`;
+  return hoja1 + hoja2 + hoja3;
+}
+async function salir(){
+  if (view().v === 'hist' && S.hist && S.hist.dirty){
+    const r = await ask('¿GUARDAR LOS CAMBIOS DE LA HISTORIA CLÍNICA?', 'GUARDAR', false, 'NO GUARDAR');
+    if (r === null) return;
+    if (r){ let ok = false; await run(async () => { await guardarHist(); ok = true; }); if (!ok) return; }
+    S.hist.dirty = false;
+  }
+  back();
+}
+function vDoc(){
+  const d = S.det; if (!d || d.id !== view().id || !d.p) return '<div class="empty">CARGANDO…</div>';
+  const p = d.p;
+  return `<div class="noprint card sec" style="margin-bottom:6px">
+      ${p.hc ? `<div class="small muted">HISTORIA GUARDADA · ÚLT. CAMBIO DEL PACIENTE ${fmtFH(p.updated_at)} POR ${esc(nombrePerfil(p.updated_by))}</div>` : '<div class="small" style="color:var(--prep);font-weight:700">AÚN NO SE HA LLENADO LA HISTORIA: SE MUESTRA CON LOS DATOS DE LA FICHA Y LOS VALORES NORMALES.</div>'}
+      <div class="acts"><button class="btn" data-act="imprimir">${icon('share')}IMPRIMIR / PDF</button><button class="btn sec2" data-act="llenarHist">${icon('edit')}EDITAR HISTORIA</button></div></div>
+    <div class="docw">${docHist(p, histDe(p))}</div>`;
+}
+
 /* ---------------- hojas y diálogos ---------------- */
 function openSheet(html){ const r = $('#sheet-root'); r.innerHTML = `<div class="ov" data-act="closeSheet"></div><div class="sheet" role="dialog">${html}</div>`; r.classList.add('open'); }
 function closeSheet(){ const r = $('#sheet-root'); r.innerHTML = ''; r.classList.remove('open'); }
 const sheetOpen = () => $('#sheet-root').classList.contains('open');
 let askRes = null;
-function ask(msg, ok = 'ACEPTAR', danger = false){
+function ask(msg, ok = 'ACEPTAR', danger = false, no = 'CANCELAR'){
   return new Promise(res => {
     askRes = res; const r = $('#dlg-root');
-    r.innerHTML = `<div class="ov" data-act="askNo"></div><div class="dlg"><p>${msg}</p><div class="row" style="margin-top:14px"><button class="btn sec2" data-act="askNo">CANCELAR</button><button class="btn ${danger ? 'danger' : ''}" data-act="askOk">${ok}</button></div></div>`;
+    r.innerHTML = `<div class="ov" data-act="askCancel"></div><div class="dlg"><p>${msg}</p><div class="row" style="margin-top:14px"><button class="btn sec2" data-act="askNo">${no}</button><button class="btn ${danger ? 'danger' : ''}" data-act="askOk">${ok}</button></div></div>`;
     r.classList.add('open');
   });
 }
@@ -1245,10 +1605,23 @@ async function cambiarPaciente(patch, accion){
   return p;
 }
 const ACT = {
-  back: () => back(),
+  back: () => salir(),
+  llenarHist: () => { if (view().v === 'doc') S.stack.pop(); abrirHist(); },
+  verDocP: () => go('doc', { id:S.det.id }),
+  async verDoc(){ if (S.hist && S.hist.dirty) await run(guardarHist); S.stack.pop(); go('doc', { id:S.hist.id }); },
+  async guardarHist(){ await run(async () => { await guardarHist(); toast('HISTORIA GUARDADA'); }); },
+  hsec(el){ const o = S.hist.open; o[el.dataset.id] = !o[el.dataset.id]; const y = window.scrollY; render(); window.scrollTo(0, y); },
+  hopt(el){ const h = S.hist.h, k = el.dataset.k; h[k] = h[k] === el.dataset.v ? '' : el.dataset.v; S.hist.dirty = true; const y = window.scrollY; render(); window.scrollTo(0, y); },
+  hsug(el){ S.hist.h[el.dataset.k] = el.dataset.v; S.hist.dirty = true; const y = window.scrollY; render(); window.scrollTo(0, y); },
+  hgen(el){ const k = el.dataset.k; S.hist.h[k] = GEN[k](ctxH(S.hist.p, Object.assign({}, S.hist.h, { [k]:'' }))); S.hist.dirty = true; const y = window.scrollY; render(); window.scrollTo(0, y); },
+  imprimir(){
+    const p = S.det && S.det.p; const n = 'HISTORIA ' + (p ? nombreP(p) : '');
+    try{ if (window.Android && window.Android.print){ window.Android.print(n); return; } }catch(e){}
+    const t = document.title; document.title = n; window.print(); setTimeout(() => { document.title = t; }, 1500);
+  },
   tab: el => tab(el.dataset.v),
   closeSheet: () => closeSheet(),
-  askOk: () => closeAsk(true), askNo: () => closeAsk(false),
+  askOk: () => closeAsk(true), askNo: () => closeAsk(false), askCancel: () => closeAsk(null),
   cerrarVisor: () => cerrarVisor(),
   authTab: el => { S.authTab = el.dataset.t; render(); },
   async ingresar(){
@@ -1573,6 +1946,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const k = e.target.dataset && e.target.dataset.in;
   if (k === 'q'){ S.q = e.target.value; $('#plist').innerHTML = listaHTML(); }
+  const hk = e.target.dataset && e.target.dataset.hk; if (hk && S.hist){ S.hist.h[hk] = e.target.value; S.hist.dirty = true; }
 });
 document.addEventListener('change', e => {
   const k = e.target.dataset && e.target.dataset.chg;
@@ -1585,8 +1959,9 @@ document.addEventListener('keydown', e => {
 });
 window.__androidBack = () => {
   if ($('#viewer').classList.contains('open')){ cerrarVisor(); return true; }
-  if ($('#dlg-root').classList.contains('open')){ closeAsk(false); return true; }
+  if ($('#dlg-root').classList.contains('open')){ closeAsk(null); return true; }
   if (sheetOpen()){ closeSheet(); return true; }
+  if (view().v === 'hist' && S.hist && S.hist.dirty){ salir(); return true; }
   return back();
 };
 window.addEventListener('popstate', () => { if (window.__androidBack()) history.pushState(null, ''); });
