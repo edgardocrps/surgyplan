@@ -288,7 +288,11 @@ details summary{font-size:12px;font-weight:700;color:var(--accent);margin-top:10
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .card{border-color:var(--line)} }
 .search{border-radius:14px;border-color:transparent;box-shadow:var(--shadow);margin-top:4px}
 .btn{border-radius:14px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0 4px}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;box-shadow:var(--shadow);margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;border-radius:11px;padding:10px 6px;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer;letter-spacing:.02em}
+.seg button b{opacity:.7;margin-left:3px}
+.seg button.on{background:var(--hero);color:#fff;box-shadow:0 2px 8px rgba(11,79,108,.3)}
 .stat{border:0;border-radius:14px;background:var(--card);box-shadow:var(--shadow);padding:10px 8px 9px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;position:relative;overflow:hidden}
 .stat b{font-size:22px;line-height:1.05;font-weight:800}
 .stat span{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.03em;line-height:1.2}
@@ -315,6 +319,8 @@ details summary{font-size:12px;font-weight:700;color:var(--accent);margin-top:10
 .pl-valoracion{background:rgba(124,58,237,.12);color:var(--t-val)}.pl-laboratorio{background:rgba(14,116,144,.12);color:var(--t-lab)}
 .pl-imagen{background:rgba(29,78,216,.12);color:var(--t-img)}.pl-material{background:rgba(180,83,9,.13);color:var(--t-mat)}.pl-otro{background:rgba(71,85,105,.13);color:var(--t-otro)}
 .pl-ok{background:var(--ok-bg);color:var(--ok)}
+.pl-venc{background:var(--bad-bg);color:var(--bad)}.pl-xven{background:var(--prep-bg);color:var(--prep)}
+.stat span{font-size:9.5px}.stat b{font-size:20px}
 .pc-obs{margin-top:8px;font-size:12px;font-weight:700;color:var(--bad);background:var(--bad-bg);border-radius:10px;padding:6px 9px}
 .pc-dates{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px;font-size:11.5px;color:var(--muted);font-weight:600}
 .pc-dates span{display:inline-flex;align-items:center;gap:4px}
@@ -375,7 +381,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '2.0';
+const VERSION = '2.1';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -462,13 +468,13 @@ const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}
 /* ---------------- catálogos ---------------- */
 const ESTADOS = {
   preparacion:{ t:'EN PREPARACIÓN', c:'prep' },
-  apto:{ t:'COMPLETO / APTO', c:'ok' },
+  apto:{ t:'COMPLETO · ESPERA TURNO', c:'ok' },
   programado:{ t:'PROGRAMADO', c:'prog' },
-  operado:{ t:'OPERADO', c:'oper' },
+  operado:{ t:'OPERADO / RESUELTO', c:'oper' },
   suspendido:{ t:'SUSPENDIDO', c:'bad' },
 };
 const ACTIVOS = ['preparacion','apto','programado'];
-const FILTROS = [['activos','ACTIVOS'],['preparacion','CON PENDIENTES'],['apto','APTOS'],['programado','PROGRAMADOS'],['operado','OPERADOS'],['suspendido','SUSPENDIDOS']];
+const FILTROS = [['activos','ACTIVOS'],['preparacion','CON PENDIENTES'],['apto','ESPERANDO TURNO'],['programado','PROGRAMADOS'],['operado','OPERADOS / RESUELTOS'],['suspendido','SUSPENDIDOS']];
 const TIPOS = { valoracion:'VALORACIÓN', laboratorio:'LABORATORIO', imagen:'IMAGEN / ESTUDIO', material:'MATERIAL', otro:'OTRO' };
 const PROCEDIMIENTOS = [
   'HERNIOPLASTIA INGUINAL DERECHA','HERNIOPLASTIA INGUINAL IZQUIERDA','HERNIOPLASTIA INGUINAL BILATERAL',
@@ -492,7 +498,7 @@ const PATOLOGIAS = [
 ];
 function patologiaDe(p){
   if (p.patologia) return p.patologia;
-  const t = norm((p.procedimiento || '') + ' ' + (p.diagnostico || ''));
+  const t = norm((p.procedimiento || '') + ' ' + (p.plan || '') + ' ' + (p.diagnostico || ''));
   const f = PATOLOGIAS.find(x => x[1] && x[1].test(t)); return f ? f[0] : 'OTRA';
 }
 const VALORACIONES = ['CARDIOVASCULAR PREOPERATORIA','NEUMONOLOGÍA','NEUROLOGÍA','CIRUGÍA CARDIOVASCULAR','UROLOGÍA','ORL','ENDOCRINOLOGÍA','NEUROCIRUGÍA'];
@@ -700,12 +706,12 @@ const LocalDB = {
 function semilla(){
   const now = Date.now(), ts = h => new Date(now - h*3600e3).toISOString();
   const P = (o) => Object.assign({ id:uuid(), created_by:'demo', updated_by:'demo', residente_id:'demo', created_at:ts(200), updated_at:ts(5), telefono2:'', historia:'', direccion:'', observaciones:'', plan:'' }, o);
-  const a = P({ nombres:'JOSÉ LUIS', apellidos:'PÉREZ GONZÁLEZ', cedula:'V-12345678', fecha_nac:'1971-04-12', sexo:'M', telefono:'0414-0000001', direccion:'SECTOR CENTRO, CALLE 5', diagnostico:'HERNIA INGUINAL DERECHA NO COMPLICADA', procedimiento:'HERNIOPLASTIA INGUINAL DERECHA', plan:'HERNIOPLASTIA CON MALLA (LICHTENSTEIN)', estado:'preparacion', proxima_cita:hoyISO(3), updated_at:ts(2) });
-  const b = P({ nombres:'MARÍA ELENA', apellidos:'RODRÍGUEZ', cedula:'V-20111222', fecha_nac:'1985-09-30', sexo:'F', telefono:'0424-0000002', diagnostico:'COLELITIASIS SINTOMÁTICA', procedimiento:'COLECISTECTOMÍA LAPAROSCÓPICA', plan:'COLECISTECTOMÍA LAPAROSCÓPICA ELECTIVA', estado:'apto', fecha_tentativa:hoyISO(5), updated_at:ts(20) });
-  const c = P({ nombres:'ANA KARINA', apellidos:'HERNÁNDEZ SOTO', cedula:'V-15999000', fecha_nac:'1979-01-22', sexo:'F', telefono:'0412-0000003', diagnostico:'BOCIO MULTINODULAR', procedimiento:'TIROIDECTOMÍA TOTAL', plan:'TIROIDECTOMÍA TOTAL. COMPENSAR FUNCIÓN TIROIDEA', estado:'preparacion', proxima_cita:hoyISO(7), updated_at:ts(30) });
-  const d = P({ nombres:'CARLOS ALBERTO', apellidos:'MARTÍNEZ', cedula:'V-9888777', fecha_nac:'1962-06-02', sexo:'M', telefono:'0416-0000004', diagnostico:'EVENTRACIÓN SUPRAUMBILICAL', procedimiento:'EVENTROPLASTIA ABDOMINAL', estado:'programado', fecha_tentativa:hoyISO(2), updated_at:ts(48) });
-  const e = P({ nombres:'LUISA', apellidos:'GARCÍA', cedula:'V-26555444', fecha_nac:'1995-11-11', sexo:'F', telefono:'0414-0000005', diagnostico:'LIPOMA EN REGIÓN DORSAL', procedimiento:'EXÉRESIS DE LIPOMA', estado:'apto', updated_at:ts(72) });
-  const f = P({ nombres:'PEDRO JOSÉ', apellidos:'LÓPEZ', cedula:'V-11222333', fecha_nac:'1968-03-03', sexo:'M', telefono:'0426-0000006', diagnostico:'ENFERMEDAD HEMORROIDAL GRADO IV', procedimiento:'HEMORROIDECTOMÍA', estado:'preparacion', proxima_cita:hoyISO(-2), updated_at:ts(120) });
+  const a = P({ nombres:'JOSÉ LUIS', apellidos:'PÉREZ GONZÁLEZ', cedula:'V-12.345.678', fecha_nac:'1971-04-12', sexo:'M', telefono:'0414-0000001', direccion:'SECTOR CENTRO, CALLE 5', diagnostico:'HERNIA INGUINAL DERECHA NO COMPLICADA', procedimiento:'HERNIOPLASTIA INGUINAL DERECHA', plan:'HERNIOPLASTIA CON MALLA (LICHTENSTEIN)', estado:'preparacion', proxima_cita:hoyISO(3), updated_at:ts(2) });
+  const b = P({ nombres:'MARÍA ELENA', apellidos:'RODRÍGUEZ', cedula:'V-20.111.222', fecha_nac:'1985-09-30', sexo:'F', telefono:'0424-0000002', diagnostico:'COLELITIASIS SINTOMÁTICA', procedimiento:'COLECISTECTOMÍA LAPAROSCÓPICA', plan:'COLECISTECTOMÍA LAPAROSCÓPICA ELECTIVA', estado:'apto', fecha_tentativa:hoyISO(5), updated_at:ts(20) });
+  const c = P({ nombres:'ANA KARINA', apellidos:'HERNÁNDEZ SOTO', cedula:'V-15.999.000', fecha_nac:'1979-01-22', sexo:'F', telefono:'0412-0000003', diagnostico:'BOCIO MULTINODULAR', procedimiento:'TIROIDECTOMÍA TOTAL', plan:'TIROIDECTOMÍA TOTAL. COMPENSAR FUNCIÓN TIROIDEA', estado:'preparacion', proxima_cita:hoyISO(7), updated_at:ts(30) });
+  const d = P({ nombres:'CARLOS ALBERTO', apellidos:'MARTÍNEZ', cedula:'V-9.888.777', fecha_nac:'1962-06-02', sexo:'M', telefono:'0416-0000004', diagnostico:'EVENTRACIÓN SUPRAUMBILICAL', procedimiento:'EVENTROPLASTIA ABDOMINAL', estado:'programado', fecha_tentativa:hoyISO(2), updated_at:ts(48) });
+  const e = P({ nombres:'LUISA', apellidos:'GARCÍA', cedula:'V-26.555.444', fecha_nac:'1995-11-11', sexo:'F', telefono:'0414-0000005', diagnostico:'LIPOMA EN REGIÓN DORSAL', procedimiento:'EXÉRESIS DE LIPOMA', estado:'apto', updated_at:ts(72) });
+  const f = P({ nombres:'PEDRO JOSÉ', apellidos:'LÓPEZ', cedula:'V-11.222.333', fecha_nac:'1968-03-03', sexo:'M', telefono:'0426-0000006', diagnostico:'ENFERMEDAD HEMORROIDAL GRADO IV', procedimiento:'HEMORROIDECTOMÍA', estado:'preparacion', proxima_cita:hoyISO(-2), updated_at:ts(120) });
   const pend = [];
   const pe = (p, tipo, desc, listo, extra) => pend.push(Object.assign({ id:uuid(), paciente_id:p.id, tipo, descripcion:desc, estado:listo ? 'listo' : 'pendiente', patologico:false, created_at:ts(190), created_by:'demo', completado_at:listo ? ts(40) : null, completado_por:listo ? 'demo' : null }, extra || {}));
   pe(a,'laboratorio','HEMATOLOGÍA COMPLETA',true); pe(a,'laboratorio','PT / PTT / INR',true); pe(a,'valoracion','VALORACIÓN CARDIOVASCULAR (ECG)',false); pe(a,'material','MALLA DE POLIPROPILENO',false);
@@ -896,10 +902,13 @@ async function cargar(){
   const [perf, pac, ab] = await Promise.all([
     DB.select('perfiles', { order:'nombre.asc' }),
     DB.select('pacientes', { order:'updated_at.desc' }),
-    DB.select('pendientes', { eq:{ estado:'pendiente' }, order:'created_at.asc' }),
+    DB.select('pendientes', { order:'created_at.asc' }),
   ]);
-  S.perfiles = perf; S.pacientes = pac; S.abMap = {};
-  ab.forEach(x => (S.abMap[x.paciente_id] = S.abMap[x.paciente_id] || []).push(x));
+  S.perfiles = perf; S.pacientes = pac; S.abMap = {}; S.vencMap = {};
+  ab.forEach(x => {
+    if (x.estado === 'pendiente') (S.abMap[x.paciente_id] = S.abMap[x.paciente_id] || []).push(x);
+    else if (vencInfo(x)) (S.vencMap[x.paciente_id] = S.vencMap[x.paciente_id] || []).push(x);
+  });
   S.loaded = true; S.lastLoad = Date.now();
 }
 async function cargarDet(id){
@@ -1034,9 +1043,12 @@ function card(p){
       if (t === 'laboratorio' && xs.length > 2) pills.push(`<span class="pill pl-laboratorio">${xs.length} LABORATORIOS</span>`);
       else xs.forEach(x => pills.push(`<span class="pill pl-${t}">${esc(t === 'valoracion' ? 'VAL. ' + nomVal(x.descripcion) : x.descripcion)}</span>`)); });
   } else if (ACTIVOS.includes(p.estado)) pills.push('<span class="pill pl-ok">✓ SIN PENDIENTES</span>');
+  if (ACTIVOS.includes(p.estado)){ const vv =(S.vencMap[p.id] || []).map(vencInfo).filter(v => v && v.cls !== 'ok'); const nv = vv.filter(v => v.d < 0).length, np = vv.length - nv;
+    if (nv) pills.push(`<span class="pill pl-venc">⏰ ${nv} VENCIDO${nv > 1 ? 'S' : ''}</span>`); if (np) pills.push(`<span class="pill pl-xven">⏰ ${np} POR VENCER</span>`); }
   const mi = n => `<svg viewBox="0 0 24 24"><path d="${IC[n]}"/></svg>`;
   const f = [];
-  if (p.fecha_tentativa && p.estado !== 'operado') f.push(`${mi('event')}CX <b>${fmtCorta(p.fecha_tentativa)}</b>`);
+  if (p.estado === 'operado') f.push(`${mi('check')}OPERADO <b>${p.fecha_tentativa ? fmtF(p.fecha_tentativa) : '—'}</b>`);
+  else if (p.fecha_tentativa) f.push(`${mi('event')}CX <b>${fmtCorta(p.fecha_tentativa)}</b>`);
   if (p.proxima_cita && ACTIVOS.includes(p.estado)) { const n = diasHasta(p.proxima_cita); f.push(`${mi('history')}CITA <b style="${n < 0 ? 'color:var(--bad)' : ''}">${fmtCorta(p.proxima_cita)}${n < 0 ? ' · VENCIDA' : ''}</b>`); }
   if (p.cirujano && p.estado !== 'suspendido') f.push(`${mi('people')}<b>${esc(p.cirujano)}</b>`);
   const ini = ((p.nombres || '').trim()[0] || '') + ((p.apellidos || '').trim()[0] || '');
@@ -1055,6 +1067,12 @@ function listaHTML(){
   if (!S.loaded) return '<div class="empty">CARGANDO…</div>';
   if (!l.length) return `<div class="empty">NO HAY PACIENTES EN ESTA LISTA${S.q ? ' PARA ESA BÚSQUEDA' : ''}.<br><br>TOCA <b>+</b> PARA REGISTRAR UNO.</div>`;
   if (S.pat) return l.map(card).join('');
+  if (S.filtro === 'operado'){   // archivo: por mes de la cirugía, lo más reciente primero
+    const mes = p => String(p.fecha_tentativa || p.updated_at || '').slice(0, 7);
+    const meses = [...new Set(l.map(mes))].sort().reverse();
+    return meses.map(m => { const xs = l.filter(p => mes(p) === m); const [y, mm] = m.split('-');
+      return `<div class="patg">${m ? MESES[+mm - 1] + ' ' + y : 'SIN FECHA'} <b>(${xs.length})</b></div>${xs.map(card).join('')}`; }).join('');
+  }
   return PATOLOGIAS.map(([n]) => { const xs = l.filter(p => patologiaDe(p) === n);
     return xs.length ? `<div class="patg">${n} <b>(${xs.length})</b></div>${xs.map(card).join('')}` : ''; }).join('');
 }
@@ -1064,9 +1082,12 @@ function patChips(){
 }
 function vLista(){
   const cnt = k => S.pacientes.filter(p => k === 'activos' ? ACTIVOS.includes(p.estado) : p.estado === k).length;
+  const archivo = S.filtro === 'operado';
   return `${demoBanner()}
+  <div class="seg"><button class="${archivo ? '' : 'on'}" data-act="filtro" data-k="activos">EN CURSO <b>${cnt('activos')}</b></button><button class="${archivo ? 'on' : ''}" data-act="filtro" data-k="operado">OPERADOS / RESUELTOS <b>${cnt('operado')}</b></button></div>
   <div class="search">${icon('search')}<input id="q" data-in="q" type="search" placeholder="BUSCAR NOMBRE, CÉDULA, DIAGNÓSTICO…" value="${esc(S.q)}" autocomplete="off"></div>
-  <div class="stats">${FILTROS.map(([k, t]) => `<button class="stat st-${k} ${S.filtro === k ? 'on' : ''}" data-act="filtro" data-k="${k}"><b>${cnt(k)}</b><span>${t}</span></button>`).join('')}</div>
+  ${archivo ? '' : `<div class="stats">${FILTROS.filter(([k]) => k !== 'operado' && k !== 'suspendido').map(([k, t]) => `<button class="stat st-${k} ${S.filtro === k ? 'on' : ''}" data-act="filtro" data-k="${k}"><b>${cnt(k)}</b><span>${t}</span></button>`).join('')}</div>
+  ${cnt('suspendido') || S.filtro === 'suspendido' ? `<button class="link" data-act="filtro" data-k="${S.filtro === 'suspendido' ? 'activos' : 'suspendido'}" style="padding:2px 4px">${S.filtro === 'suspendido' ? '← VOLVER A ACTIVOS' : `VER SUSPENDIDOS (${cnt('suspendido')})`}</button>` : ''}`}
   ${patChips()}
   <div class="subfil"><label class="tog"><input type="checkbox" data-chg="mios" ${S.soloMios ? 'checked' : ''}> SÓLO MIS PACIENTES</label></div>
   <div id="plist">${listaHTML()}</div>
@@ -1082,18 +1103,22 @@ function vPaciente(){
   const ab = d.pend.filter(x => x.estado === 'pendiente'), ok = d.pend.filter(x => x.estado === 'listo');
   const ed = edad(p.fecha_nac);
   let alerta = '';
-  if (p.estado === 'preparacion' && !ab.length && d.pend.length) alerta = `<div class="alert ok"><span class="grow">TODOS LOS PENDIENTES ESTÁN LISTOS</span><button class="mini" data-act="marcarApto">MARCAR APTO</button></div>`;
+  if (p.estado === 'preparacion' && !ab.length && d.pend.length) alerta = `<div class="alert ok"><span class="grow">TODOS LOS PENDIENTES ESTÁN LISTOS</span><button class="mini" data-act="marcarApto">MARCAR COMPLETO</button></div>`;
   else if (p.estado === 'preparacion' && !d.pend.length) alerta = `<div class="alert prep"><span class="grow">SIN PENDIENTES REGISTRADOS</span><button class="mini" data-act="addPend">AGREGAR</button></div>`;
   if ((p.estado === 'apto' || p.estado === 'programado') && ab.length) alerta = `<div class="alert bad"><span class="grow">MARCADO ${e.t} PERO TIENE ${ab.length} PENDIENTE${ab.length > 1 ? 'S' : ''} ABIERTO${ab.length > 1 ? 'S' : ''}</span></div>`;
+  const vs = d.pend.map(x => [x, vencInfo(x)]).filter(([, v]) => v && v.cls !== 'ok');
+  const vencidos = vs.filter(([, v]) => v.d < 0).map(([x]) => x), porVencer = vs.filter(([, v]) => v.d >= 0).map(([x]) => x);
+  if (ACTIVOS.includes(p.estado) && vencidos.length) alerta += `<div class="alert bad"><span class="grow">⏰ ${vencidos.length} RESULTADO${vencidos.length > 1 ? 'S' : ''} VENCIDO${vencidos.length > 1 ? 'S' : ''}: ${esc(vencidos.map(x => x.descripcion).join(', '))}</span><button class="mini" data-act="renovarVencidos">VOLVER A PEDIR</button></div>`;
+  if (ACTIVOS.includes(p.estado) && porVencer.length) alerta += `<div class="alert prep"><span class="grow">⏰ POR VENCER EN ${VENCE_AVISO} DÍAS: ${esc(porVencer.map(x => x.descripcion + ' (' + fmtCorta(x.vence) + ')').join(', '))}</span></div>`;
   const fechas = [];
   if (p.fecha_tentativa) fechas.push(`<div class="alert prog"><span class="grow">${p.estado === 'operado' ? 'OPERADO EL' : p.estado === 'programado' ? 'CIRUGÍA PROGRAMADA' : 'FECHA PROBABLE DE CIRUGÍA'}: ${diaSemana(p.fecha_tentativa)} ${fmtF(p.fecha_tentativa)} · ${relDia(p.fecha_tentativa)}${p.cirujano ? `<br>CIRUJANO: ${esc(p.cirujano)}` : ''}</span></div>`);
   else if (p.cirujano) fechas.push(`<div class="alert prog"><span class="grow">CIRUJANO: ${esc(p.cirujano)}</span></div>`);
-  if (p.estado === 'apto' && (!p.fecha_tentativa || !p.cirujano)) fechas.push(`<div class="alert prep"><span class="grow">APTO · FALTA ${!p.fecha_tentativa && !p.cirujano ? 'FECHA PROBABLE Y CIRUJANO' : !p.fecha_tentativa ? 'FECHA PROBABLE' : 'CIRUJANO'}</span><button class="mini" data-act="estado">ASIGNAR</button></div>`);
+  if (p.estado === 'apto' && (!p.fecha_tentativa || !p.cirujano)) fechas.push(`<div class="alert prep"><span class="grow">COMPLETO · FALTA ${!p.fecha_tentativa && !p.cirujano ? 'FECHA PROBABLE Y CIRUJANO' : !p.fecha_tentativa ? 'FECHA PROBABLE' : 'CIRUJANO'}</span><button class="mini" data-act="estado">ASIGNAR</button></div>`);
   if (p.proxima_cita && ACTIVOS.includes(p.estado)){ const n = diasHasta(p.proxima_cita); fechas.push(`<div class="alert ${n < 0 ? 'bad' : 'prep'}"><span class="grow">PRÓXIMA CITA: ${fmtF(p.proxima_cita)} · ${relDia(p.proxima_cita)}${n < 0 ? ' (VENCIDA)' : ''}</span></div>`); }
   const nAdj = id => d.adj.filter(a => a.pendiente_id === id).length;
   const prow = x => `<div class="prow"><button class="ck ${x.estado === 'listo' ? 'on' : ''}" data-act="togPend" data-id="${x.id}" aria-label="Marcar">${x.estado === 'listo' ? icon('check') : ''}</button>
     <div class="ptxt ${x.estado === 'listo' ? 'done' : ''}" data-act="pend" data-id="${x.id}"><div class="pd">${esc(x.descripcion)}</div>
-    <div class="pm">${x.tipo === 'material' ? `<span class="tag ${x.estado === 'listo' ? 'ok' : 'bad'}">${x.estado === 'listo' ? 'LO TIENE' : 'NO LO TIENE'}</span>` : ''}${x.patologico ? '<span class="tag bad">PATOLÓGICO</span>' : ''}${x.resultado ? `<span>${esc(x.resultado)}</span>` : ''}${nAdj(x.id) ? `<span>📎 ${nAdj(x.id)}</span>` : ''}${x.estado === 'listo' && x.completado_at ? `<span>LISTO ${fmtF(x.completado_at)} POR ${esc(nombrePerfil(x.completado_por))}</span>` : `<span>AGREGADO ${fmtF(x.created_at)} POR ${esc(nombrePerfil(x.created_by))}</span>`}</div></div></div>`;
+    <div class="pm">${x.tipo === 'material' ? `<span class="tag ${x.estado === 'listo' ? 'ok' : 'bad'}">${x.estado === 'listo' ? 'LO TIENE' : 'NO LO TIENE'}</span>` : ''}${vencInfo(x) ? `<span class="tag ${vencInfo(x).cls}">${vencInfo(x).txt}</span>` : ''}${x.patologico ? '<span class="tag bad">PATOLÓGICO</span>' : ''}${x.resultado ? `<span>${esc(x.resultado)}</span>` : ''}${nAdj(x.id) ? `<span>📎 ${nAdj(x.id)}</span>` : ''}${x.estado === 'listo' && x.completado_at ? `<span>LISTO ${fmtF(x.completado_at)} POR ${esc(nombrePerfil(x.completado_por))}</span>` : `<span>AGREGADO ${fmtF(x.created_at)} POR ${esc(nombrePerfil(x.created_by))}</span>`}</div></div></div>`;
   const tels = [p.telefono, p.telefono2].filter(Boolean);
   const imc = imcDe(p.peso, p.talla);
   const grupos = lista => ORDEN_T.map(t => { const xs = lista.filter(x => x.tipo === t); if (!xs.length) return '';
@@ -1112,17 +1137,17 @@ function vPaciente(){
       <button data-act="verDocP">${icon('clip')}<span>IMPRIMIR</span></button>
     </div>
     <button class="btn mt" data-act="estado">${icon('event')}ESTADO, FECHA Y CIRUJANO</button>
+    ${ACTIVOS.includes(p.estado) ? `<button class="btn mt" data-act="operado" style="background:var(--oper-bg);color:var(--oper)">${icon('check')}MARCAR OPERADO / RESUELTO</button>` : ''}
     ${p.hc ? '' : '<div class="small muted" style="margin-top:8px;text-align:center">HISTORIA CLÍNICA (PARTES I, II Y III) AÚN SIN LLENAR · TOCA "HISTORIA"</div>'}
     ${alerta}${fechas.join('')}
     <div style="height:6px"></div>
     <div class="pm" style="margin-top:6px"><span class="tag pat">${esc(patologiaDe(p))}</span>${p.peso ? `<span>PESO <b>${p.peso} KG</b></span>` : ''}${p.talla ? `<span>TALLA <b>${p.talla} CM</b></span>` : ''}${imc ? `<span class="tag ${imc.cls}">IMC ${imc.v} · ${imc.c}</span>` : ''}</div>
     ${p.observaciones ? `<div class="obs"><span class="grow"><small>⚠ OBSERVACIONES</small>${esc(p.observaciones)}</span><button class="mini" data-act="editObs">EDITAR</button></div>` : `<button class="link" data-act="editObs">+ AGREGAR OBSERVACIÓN (EJ. ITU EN TRATAMIENTO)</button>`}
     ${p.diagnostico ? `<div class="dx"><span>DIAGNÓSTICO</span>${esc(p.diagnostico)}</div>` : ''}
-    ${p.procedimiento ? `<div class="dx"><span>CIRUGÍA PLANIFICADA</span>${esc(p.procedimiento)}</div>` : ''}
     ${(() => { const reg = examenDe(patologiaDe(p))[0]; const tit = reg === 'EXAMEN FÍSICO' ? reg : 'EXAMEN FÍSICO · ' + reg;
       return p.examen_fisico ? `<div class="dx"><span style="display:flex;align-items:center;gap:8px">${tit}<button class="link" data-act="editEF" style="padding:0">EDITAR</button></span><div style="white-space:pre-wrap">${esc(p.examen_fisico)}</div></div>`
         : `<button class="link" data-act="editEF">+ DESCRIBIR ${reg === 'EXAMEN FÍSICO' ? 'EXAMEN FÍSICO' : reg}</button>`; })()}
-    ${p.plan ? `<div class="dx"><span>PLAN</span>${esc(p.plan)}</div>` : ''}
+    ${p.plan || p.procedimiento ? `<div class="dx"><span>PLAN</span><div style="white-space:pre-wrap">${esc(p.plan || p.procedimiento)}</div></div>` : ''}
   </div>
 
   <div class="card sec">
@@ -1171,12 +1196,13 @@ function vForm(){
   return `
   <div class="card sec">
     <h2>DATOS PERSONALES</h2>
-    <div class="row"><div><label class="f">NOMBRES *</label><input class="i" id="f-nombres" value="${val('nombres')}"></div>
-      <div><label class="f">APELLIDOS *</label><input class="i" id="f-apellidos" value="${val('apellidos')}"></div></div>
-    <div class="row"><div><label class="f">CÉDULA</label><input class="i" id="f-cedula" value="${val('cedula')}" placeholder="V-12345678"></div>
-      <div><label class="f">N° HISTORIA</label><input class="i" id="f-historia" value="${val('historia')}"></div></div>
+    <div class="row"><div><label class="f">NOMBRES *</label><input class="i" id="f-nombres" value="${val('nombres')}" inputmode="text" autocapitalize="characters" autocomplete="off"></div>
+      <div><label class="f">APELLIDOS *</label><input class="i" id="f-apellidos" value="${val('apellidos')}" inputmode="text" autocapitalize="characters" autocomplete="off"></div></div>
+    <div class="row"><div><label class="f">CÉDULA</label><div class="row" style="gap:6px"><select class="i" id="f-ced_tipo" style="flex:0 0 64px;padding:11px 6px"><option ${/^E/i.test(p.cedula || '') ? '' : 'selected'}>V</option><option ${/^E/i.test(p.cedula || '') ? 'selected' : ''}>E</option></select>
+        <input class="i" id="f-cedula" value="${esc(puntos(String(p.cedula || '').replace(/\D/g, '')))}" placeholder="12.345.678" inputmode="numeric" pattern="[0-9]*" data-mask="ced" autocomplete="off"></div></div>
+      <div style="flex:0 0 38%"><label class="f">N° HISTORIA</label><input class="i" id="f-historia" value="${val('historia')}" placeholder="00-00-00" inputmode="numeric" pattern="[0-9]*" data-mask="hc" autocomplete="off"></div></div>
     <div id="dupAviso"></div>
-    <div class="row"><div><label class="f">FECHA DE NACIMIENTO</label><input class="i" type="date" id="f-fecha_nac" value="${val('fecha_nac')}"></div>
+    <div class="row"><div><label class="f">FECHA DE NACIMIENTO</label><input class="i" id="f-fecha_nac" value="${p.fecha_nac ? fmtF(p.fecha_nac) : ''}" placeholder="DD/MM/AAAA" inputmode="numeric" pattern="[0-9]*" data-mask="fecha" autocomplete="off"></div>
       <div><label class="f">SEXO</label><select class="i" id="f-sexo"><option value="">—</option><option value="F" ${p.sexo === 'F' ? 'selected' : ''}>FEMENINO</option><option value="M" ${p.sexo === 'M' ? 'selected' : ''}>MASCULINO</option></select></div></div>
     <div class="row"><div><label class="f">TELÉFONO (WHATSAPP)</label><input class="i" type="tel" id="f-telefono" value="${val('telefono')}" placeholder="0414-1234567"></div>
       <div><label class="f">OTRO TELÉFONO</label><input class="i" type="tel" id="f-telefono2" value="${val('telefono2')}"></div></div>
@@ -1189,12 +1215,10 @@ function vForm(){
     <h2>DATOS CLÍNICOS</h2>
     <label class="f">PATOLOGÍA</label><select class="i" id="f-patologia"><option value="">— SELECCIONA —</option>${PATOLOGIAS.map(([n]) => `<option ${(p.id ? patologiaDe(p) : p.patologia) === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <label class="f">DIAGNÓSTICO</label><input class="i" id="f-diagnostico" value="${val('diagnostico')}">
-    <label class="f">CIRUGÍA PLANIFICADA</label><input class="i" id="f-procedimiento" list="procs" value="${val('procedimiento')}" placeholder="ESCRIBE O ELIGE…">
-    <datalist id="procs">${PROCEDIMIENTOS.map(x => `<option value="${x}">`).join('')}</datalist>
+    <label class="f">PLAN</label><textarea class="i" id="f-plan" placeholder="EJ: HERNIOPLASTIA INGUINAL DERECHA CON MALLA">${val('plan')}</textarea>
     <label class="f" id="ef-label">EXAMEN FÍSICO</label>
     <textarea class="i" id="f-examen_fisico" style="min-height:120px">${val('examen_fisico')}</textarea>
     <button class="link" data-act="plantillaEF" data-to="f-examen_fisico" data-pat="">USAR PLANTILLA</button>
-    <label class="f">PLAN</label><textarea class="i" id="f-plan">${val('plan')}</textarea>
     <label class="f">OBSERVACIONES</label><textarea class="i" id="f-observaciones" style="min-height:50px" placeholder="EJ. ITU, PENDIENTE CUMPLIR TRATAMIENTO · ANTICOAGULADO · HTA DESCOMPENSADA">${val('observaciones')}</textarea>
     <label class="f">CIRUJANO QUE LO VA A OPERAR (SI YA SE SABE)</label><input class="i" id="f-cirujano" list="cirsF" value="${val('cirujano')}" placeholder="DR. / DRA. ...">
     <datalist id="cirsF">${cirujanos().map(c => `<option value="${esc(c)}">`).join('')}</datalist>
@@ -1211,13 +1235,30 @@ function vForm(){
 function initForm(){
   const v = view(); let manual = !!v.id;
   const patSel = $('#f-patologia');
-  const autoPat = () => { if (manual) return; const t = patologiaDe({ procedimiento:valor('f-procedimiento'), diagnostico:valor('f-diagnostico') });
+  const autoPat = () => { if (manual) return; const t = patologiaDe({ plan:valor('f-plan'), diagnostico:valor('f-diagnostico') });
     if (t !== 'OTRA' && patSel.value !== t){ patSel.value = t; pintarChecklist(); pintarEF(); } };
-  if (!v.id){ pintarChecklist(); ['f-procedimiento','f-diagnostico'].forEach(id => $('#' + id).addEventListener('input', autoPat)); }
+  if (!v.id){ pintarChecklist(); ['f-plan','f-diagnostico'].forEach(id => $('#' + id).addEventListener('input', autoPat)); }
   patSel.addEventListener('change', () => { manual = true; pintarChecklist(); pintarEF(); });
   pintarEF();
   ['f-peso','f-talla'].forEach(id => $('#' + id).addEventListener('input', pintarImc)); pintarImc();
   const ce = $('#f-cedula'); if (ce) ce.addEventListener('input', chequearDup);
+}
+/* Máscaras de escritura: cédula (solo números), N° de historia xx-xx-xx y fechas dd/mm/aaaa */
+function aplicarMascara(el){
+  const m = el.dataset.mask; const d = el.value.replace(/\D/g, '');
+  let v = d;
+  if (m === 'ced') v = puntos(d.slice(0, 9));
+  else if (m === 'hc') v = d.slice(0, 6).replace(/^(\d{2})(\d{1,2})?(\d{1,2})?$/, (_, a, b, c) => a + (b ? '-' + b : '') + (c ? '-' + c : ''));
+  else if (m === 'fecha') v = d.slice(0, 8).replace(/^(\d{2})(\d{1,2})?(\d{1,4})?$/, (_, a, b, c) => a + (b ? '/' + b : '') + (c ? '/' + c : ''));
+  if (v !== el.value){ el.value = v; try{ el.setSelectionRange(v.length, v.length); }catch(e){} }
+}
+const puntos = d => String(d || '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');   // 12345678 → 12.345.678
+function fmtCed(c){ const m = String(c || '').match(/^\s*([VEve])?[-\s.]*([\d.]+)\s*$/); return m ? (m[1] || 'V').toUpperCase() + '-' + puntos(m[2].replace(/\D/g, '')) : String(c || ''); }
+function fechaISO(t){
+  const m = String(t || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (!m) return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : null;
+  const [, d, mo, y] = m.map(Number); const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d || y < 1900 || dt > new Date()) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 function pintarEF(){
   const pat = valor('f-patologia') || 'OTRA'; const [reg, tpl] = examenDe(pat);
@@ -1301,8 +1342,10 @@ function vAgenda(){
   </div>
   ${vencCx.length ? `<div class="card sec"><h2 style="color:var(--bad)">PROGRAMADOS CON FECHA PASADA (${vencCx.length})</h2><div class="small muted">¿SE OPERARON? ACTUALIZA SU ESTADO.</div>${vencCx.map(p => item(p, ' · ' + fmtF(p.fecha_tentativa))).join('')}</div>` : ''}
   <div class="card sec"><h2>CIRUGÍAS PRÓXIMAS (${cx.length})</h2>${cx.length ? porDia(cx, 'fecha_tentativa') : '<div class="small muted">NO HAY CIRUGÍAS CON FECHA.</div>'}</div>
-  <div class="card sec"><h2>APTOS SIN FECHA DE CIRUGÍA (${sinFecha.length})</h2>${sinFecha.length ? sinFecha.map(p => item(p)).join('') : '<div class="small muted">—</div>'}</div>
+  <div class="card sec"><h2>COMPLETOS ESPERANDO TURNO · SIN FECHA (${sinFecha.length})</h2>${sinFecha.length ? sinFecha.map(p => item(p)).join('') : '<div class="small muted">—</div>'}</div>
   <div class="card sec"><h2>PRÓXIMAS CONSULTAS / REVISIONES (${citas.length})</h2>${citas.length ? porDia(citas, 'proxima_cita') : '<div class="small muted">—</div>'}</div>
+  ${(() => { const l = act.filter(p => (S.vencMap[p.id] || []).some(x => vencInfo(x).cls !== 'ok'));
+    return `<div class="card sec"><h2 style="color:var(--prep)">LABORATORIOS / VALORACIONES VENCIDOS O POR VENCER (${l.length})</h2>${l.length ? l.map(p => item(p, ' · ' + (S.vencMap[p.id] || []).filter(x => vencInfo(x).cls !== 'ok').map(x => x.descripcion + ' ' + vencInfo(x).txt).join(', '))).join('') : '<div class="small muted">NINGUNO.</div>'}</div>`; })()}
   <div class="card sec"><h2 style="color:var(--bad)">CONTROLES VENCIDOS (${venc.length})</h2>${venc.length ? venc.map(p => item(p, ' · CITA ' + fmtF(p.proxima_cita))).join('') : '<div class="small muted">NINGUNO.</div>'}</div>`;
 }
 
@@ -1563,7 +1606,7 @@ const HSEC = [
     opt('gi_regular', 'CARACTERÍSTICAS DEL CICLO', ['EUMENORREICO','HIPERMENORREICO','HIPOMENORREICO','DISMENORREICO','POLIMENORREICO','OLIGOMENORREICO']),
     fld('gi_prs', 'PRIMERA RELACIÓN SEXUAL (EDAD)', 'num'), fld('gi_ps', 'PAREJAS SEXUALES', 'num'),
     fld('gi_acos', 'ANTICONCEPTIVOS'), fld('gi_diu', 'DIU'), fld('gi_ets', 'ENFERMEDADES DE TRANSMISIÓN SEXUAL'),
-    fld('gi_g', 'GESTAS', 'num'), fld('gi_p', 'PARTOS', 'num'), fld('gi_c', 'CESÁREAS', 'num'), fld('gi_a', 'ABORTOS', 'num'), fld('gi_fur', 'FECHA DE ÚLTIMA REGLA', 'text', { ph:'DD/MM/AAAA' }),
+    fld('gi_g', 'GESTAS', 'num'), fld('gi_p', 'PARTOS', 'num'), fld('gi_c', 'CESÁREAS', 'num'), fld('gi_a', 'ABORTOS', 'num'), fld('gi_fur', 'FECHA DE ÚLTIMA REGLA', 'text', { ph:'DD/MM/AAAA', mask:'fecha' }),
     fld('EF_GINE', 'GINECOLÓGICO (VACÍO = SE REDACTA SOLO)', 'area', { gen:true }) ]},
   { id:'ex', t:'PARTE III · SIGNOS VITALES Y EXAMEN FÍSICO', f:[
     fld('FC', 'FC (LPM)', 'num'), fld('FR', 'FR (RPM)', 'num'), fld('TA', 'TA (MMHG)', 'text', { ph:'EJ: 120/80' }), fld('SATO2', 'SATO2 (%)', 'num'),
@@ -1620,7 +1663,7 @@ function campoH(f, c){
   else if (f.ty === 'date') inp = `<input class="i" type="date" id="${id}" data-hk="${f.k}" value="${esc(val)}">`;
   else if (f.ty === 'num') inp = `<input class="i" id="${id}" inputmode="decimal" data-hk="${f.k}" value="${esc(val)}">`;
   else if (f.ty === 'opt' || f.ty === 'opt1') inp = `<div class="hopts ${f.ty === 'opt1' ? 'col' : ''}">${f.o.map(o => `<button class="chip ${val === o ? 'on' : ''}" data-act="hopt" data-k="${f.k}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
-  else inp = `<input class="i" id="${id}" data-hk="${f.k}" value="${esc(val)}" placeholder="${esc(f.ph || '')}">`;
+  else inp = `<input class="i" id="${id}" data-hk="${f.k}" value="${esc(val)}" placeholder="${esc(f.ph || '')}"${f.mask ? ` data-mask="${f.mask}" inputmode="numeric"` : ''}>`;
   if (f.sug){ const s = f.sug(c); if (s.length) extra += `<div class="sug" style="margin-top:6px">${s.map(x => `<button class="sg" data-act="hsug" data-k="${f.k}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`; }
   if (f.gen){ const prev = GEN[f.k](c);
     extra += `<div class="small muted" style="margin-top:6px">${val.trim() ? 'SE USA LO ESCRITO. ' : 'ASÍ SALDRÁ: '}${val.trim() ? '' : esc(prev)}</div>
@@ -1751,14 +1794,14 @@ const valor = id => { const e = document.getElementById(id); return e ? e.value 
 function plantilla(tipo, p){
   const trato = p.sexo === 'F' ? 'Sra.' : p.sexo === 'M' ? 'Sr.' : 'Sr(a).';
   const nom = titulo(String(p.nombres || '').split(' ')[0] + ' ' + String(p.apellidos || '').split(' ')[0]);
-  const cx = titulo(p.procedimiento || 'su cirugía');
+  const cxTxt = p.procedimiento ? ' (' + titulo(p.procedimiento) + ')' : '';
   const ab = (S.det && S.det.id === p.id ? S.det.pend.filter(x => x.estado === 'pendiente') : (S.abMap[p.id] || []));
   let yo = titulo(String(S.me && S.me.nombre || '').trim());
   if (/^dra\.?\s/i.test(yo)) yo = 'la ' + yo; else if (/^dr\.?\s/i.test(yo)) yo = 'el ' + yo;
   const saludo = `Buen día, ${trato} ${nom}. Le escribe ${yo ? yo + ', ' : 'el '}Residente de Cirugía General del Hospital Universitario Dr. Alfredo Van Grieken.`;
-  if (tipo === 'pendientes') return `${saludo} Para continuar con la preparación de su cirugía (${cx}), queremos saber si ya tiene listo lo siguiente:\n\n${ab.length ? ORDEN_T.map(t => { const xs = ab.filter(x => x.tipo === t); return xs.length ? `• ${({ valoracion:'Valoraciones', laboratorio:'Laboratorios', imagen:'Estudios de imagen', material:'Materiales', otro:'Otros' })[t]}: ${xs.map(x => x.descripcion).join(', ')}` : ''; }).filter(Boolean).join('\n') : '• (sin pendientes registrados)'}\n\nPor favor indíquenos por esta vía qué ya tiene listo, o si tiene alguna dificultad. ¡Gracias!`;
+  if (tipo === 'pendientes') return `${saludo} Para continuar con la preparación de su cirugía${cxTxt}, queremos saber si ya tiene listo lo siguiente:\n\n${ab.length ? ORDEN_T.map(t => { const xs = ab.filter(x => x.tipo === t); return xs.length ? `• ${({ valoracion:'Valoraciones', laboratorio:'Laboratorios', imagen:'Estudios de imagen', material:'Materiales', otro:'Otros' })[t]}: ${xs.map(x => x.descripcion).join(', ')}` : ''; }).filter(Boolean).join('\n') : '• (sin pendientes registrados)'}\n\nPor favor indíquenos por esta vía qué ya tiene listo, o si tiene alguna dificultad. ¡Gracias!`;
   if (tipo === 'cita') return `${saludo} Le recordamos su control en la consulta${p.proxima_cita ? ' el día ' + diaSemana(p.proxima_cita).toLowerCase() + ' ' + fmtF(p.proxima_cita) : ''}. Traiga sus resultados de laboratorio, valoraciones y estudios. ¡Gracias!`;
-  if (tipo === 'cirugia') return `${saludo} Su cirugía (${cx}) está planificada${p.fecha_tentativa ? ' para el día ' + diaSemana(p.fecha_tentativa).toLowerCase() + ' ' + fmtF(p.fecha_tentativa) : ''}. Le confirmaremos las indicaciones (ayuno, hora de ingreso y materiales) por esta vía. ¡Gracias!`;
+  if (tipo === 'cirugia') return `${saludo} Su cirugía${cxTxt} está planificada${p.fecha_tentativa ? ' para el día ' + diaSemana(p.fecha_tentativa).toLowerCase() + ' ' + fmtF(p.fecha_tentativa) : ''}. Le confirmaremos las indicaciones (ayuno, hora de ingreso y materiales) por esta vía. ¡Gracias!`;
   return `${saludo} `;
 }
 function sheetWhatsapp(){
@@ -1867,6 +1910,25 @@ function verAdj(id){
 const cerrarVisor = () => { const v = $('#viewer'); v.classList.remove('open'); v.innerHTML = ''; };
 
 /* ---------------- hoja de pendiente ---------------- */
+/* Vencimiento de valoraciones y laboratorios (por lo general duran 3 meses) */
+const VENCE_MESES = 3, VENCE_AVISO = 15;
+const vencible = t => t === 'laboratorio' || t === 'valoracion';
+function addMeses(iso, n){ const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); const dt = new Date(y, m - 1 + n, d); if (dt.getDate() !== d) dt.setDate(0);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; }
+function vencInfo(x){
+  if (!x || x.estado !== 'listo' || !x.vence || !vencible(x.tipo)) return null;
+  const d = diasHasta(x.vence);
+  return { d, cls:d < 0 ? 'bad' : d <= VENCE_AVISO ? 'prep' : 'ok', txt:d < 0 ? 'VENCIDO ' + fmtF(x.vence) : d <= VENCE_AVISO ? `VENCE EN ${d} DÍA${d === 1 ? '' : 'S'}` : 'VENCE ' + fmtF(x.vence) };
+}
+function sheetOperado(){
+  const p = S.det.p; const f = p.fecha_tentativa && p.fecha_tentativa <= hoyISO() ? p.fecha_tentativa : hoyISO();
+  openSheet(`<h3>OPERADO / RESUELTO</h3><div class="sub">${esc(nombreP(p))} · PASARÁ AL APARTADO "OPERADOS / RESUELTOS"</div>
+    <label class="f">FECHA DE LA CIRUGÍA O RESOLUCIÓN</label><input class="i" type="date" id="op-f" value="${f}">
+    <label class="f">CIRUGÍA REALIZADA</label><input class="i" id="op-p" list="procsO" value="${esc(p.procedimiento || String(p.plan || '').split(/[\n.]/)[0].trim())}"><datalist id="procsO">${PROCEDIMIENTOS.map(x => `<option value="${x}">`).join('')}</datalist>
+    <label class="f">CIRUJANO</label><input class="i" id="op-c" list="cirsO" value="${esc(p.cirujano || '')}"><datalist id="cirsO">${cirujanos().map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    <label class="f">NOTA (OPCIONAL: HALLAZGOS, COMPLICACIONES, EGRESO…)</label><textarea class="i" id="op-n"></textarea>
+    <button class="btn" data-act="guardarOperado">${icon('check')}GUARDAR COMO OPERADO / RESUELTO</button>`);
+}
 function sheetPend(id){
   const x = S.det.pend.find(p => p.id === id); if (!x) return closeSheet();
   const fotos = S.det.adj.filter(a => a.pendiente_id === id);
@@ -1880,9 +1942,12 @@ function sheetPend(id){
       <label class="f">FECHA DE REVISIÓN</label><input class="i" type="date" id="pr-rev">
       <div class="small muted" style="margin-top:6px">SE CREARÁ UNA NOTA DE SEGUIMIENTO Y UN NUEVO PENDIENTE "CONTROL".</div>
     </div>
+    ${vencible(x.tipo) ? `<div class="row"><div><label class="f">FECHA DEL RESULTADO</label><input class="i" type="date" id="pr-fr" value="${x.fecha_resultado || hoyISO()}"></div>
+      <div><label class="f">VENCE (${VENCE_MESES} MESES)</label><input class="i" type="date" id="pr-ve" value="${x.vence || addMeses(x.fecha_resultado || hoyISO(), VENCE_MESES)}"></div></div>
+      ${vencInfo(x) ? `<div class="alert ${vencInfo(x).cls}" style="margin-top:8px"><span class="grow">${vencInfo(x).txt}</span></div>` : ''}` : ''}
     ${fotos.length ? `<div class="grid mt">${fotos.map(a => `<button class="thumb" data-act="verAdj" data-id="${a.id}">${a.tipo === 'pdf' ? '<div class="pdf">PDF</div>' : `<img src="${esc(S.det.urls[a.ruta] || '')}" alt="">`}</button>`).join('')}</div>` : ''}
     <button class="btn sec2" data-act="pendFoto" data-id="${x.id}">${icon('camera')}ADJUNTAR FOTO DEL RESULTADO</button>
-    ${listo ? `<div class="row"><button class="btn sec2" data-act="pendReabrir" data-id="${x.id}">VOLVER A PENDIENTE</button><button class="btn" data-act="pendGuardar" data-id="${x.id}">GUARDAR</button></div>`
+    ${listo ? `<div class="row"><button class="btn sec2" data-act="pendReabrir" data-id="${x.id}">${vencInfo(x) && vencInfo(x).d < 0 ? 'VOLVER A PEDIR' : 'VOLVER A PENDIENTE'}</button><button class="btn" data-act="pendGuardar" data-id="${x.id}">GUARDAR</button></div>`
             : `<button class="btn" data-act="pendListo" data-id="${x.id}">${icon('check')}MARCAR COMO LISTO</button><button class="btn sec2" data-act="pendGuardar" data-id="${x.id}" style="margin-top:8px">SÓLO GUARDAR COMENTARIO</button>`}
     <button class="link" data-act="pendBorrar" data-id="${x.id}" style="color:var(--bad);margin-top:8px">ELIMINAR ESTE PENDIENTE</button>`);
 }
@@ -1980,13 +2045,14 @@ const ACT = {
   nuevo: () => go('form'),
   editar: () => go('form', { id:S.det.id }),
   async guardarForm(){
-    const v = view(); const campos = ['nombres','apellidos','cedula','historia','fecha_nac','sexo','telefono','telefono2','direccion','diagnostico','procedimiento','plan','observaciones','examen_fisico','cirujano','residente_id'];
+    const v = view(); const campos = ['nombres','apellidos','cedula','historia','fecha_nac','sexo','telefono','telefono2','direccion','diagnostico','plan','observaciones','examen_fisico','cirujano','residente_id'];
     const o = {}; campos.forEach(k => { const val = valor('f-' + k); o[k] = ['fecha_nac','sexo','residente_id'].includes(k) ? (val || null) : U(val); });
     if (!o.nombres || !o.apellidos) return toast('NOMBRES Y APELLIDOS SON OBLIGATORIOS');
     const num = x => { const n = parseFloat(String(x || '').replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
     o.peso = num(valor('f-peso')); o.talla = num(valor('f-talla')); if (o.talla && o.talla < 3) o.talla = Math.round(o.talla * 100);
     o.patologia = valor('f-patologia') || patologiaDe(o);
-    if (o.cedula && /^\d+$/.test(o.cedula)) o.cedula = 'V-' + o.cedula;
+    const cd = String(o.cedula || '').replace(/\D/g, ''); o.cedula = cd ? (valor('f-ced_tipo') || 'V') + '-' + puntos(cd) : '';
+    if (o.fecha_nac){ const fn = fechaISO(o.fecha_nac); if (!fn) return toast('FECHA DE NACIMIENTO INVÁLIDA (DD/MM/AAAA)'); o.fecha_nac = fn; }
     const ced = String(o.cedula || '').replace(/\D/g, '');
     const dup = ced.length >= 5 && S.pacientes.find(p => p.id !== v.id && String(p.cedula || '').replace(/\D/g, '') === ced);
     if (dup) return toast('YA EXISTE UN PACIENTE CON ESA CÉDULA');
@@ -2039,6 +2105,28 @@ const ACT = {
     });
   },
   marcarApto: () => sheetEstado('apto'),
+  operado: () => sheetOperado(),
+  async guardarOperado(){
+    const f = valor('op-f'), cir = U(valor('op-c')) || null, proc = U(valor('op-p')), nota = U(valor('op-n'));
+    if (!f) return toast('INDICA LA FECHA');
+    await run(async () => {
+      const patch = { estado:'operado', fecha_tentativa:f, cirujano:cir }; if (proc) patch.procedimiento = proc;
+      await DB.update('pacientes', S.det.id, patch);
+      await DB.insert('seguimientos', [{ paciente_id:S.det.id, fecha:f, nota:'OPERADO / RESUELTO' + (proc ? ': ' + proc : '') + (cir ? '. CIRUJANO: ' + cir : '') + (nota ? '. ' + nota : '') }]);
+      await log(S.det.id, 'MARCÓ COMO OPERADO / RESUELTO EL ' + fmtF(f) + (proc ? ' · ' + proc : ''));
+      closeSheet(); await cargar(); await cargarDet(S.det.id); render(); toast('PACIENTE PASADO A OPERADOS / RESUELTOS');
+    });
+  },
+  async renovarVencidos(){
+    const xs = S.det.pend.filter(x => vencInfo(x) && vencInfo(x).d < 0);
+    if (!await ask(`¿VOLVER A PEDIR ${xs.length} RESULTADO${xs.length > 1 ? 'S' : ''} VENCIDO${xs.length > 1 ? 'S' : ''}? QUEDARÁN COMO PENDIENTES.`, 'VOLVER A PEDIR')) return;
+    await run(async () => {
+      for (const x of xs) await DB.update('pendientes', x.id, { estado:'pendiente', completado_at:null, completado_por:null, fecha_resultado:null, vence:null });
+      await log(S.det.id, 'VOLVIÓ A PEDIR (VENCIDOS): ' + xs.map(x => x.descripcion).join(', '));
+      if (S.det.p.estado === 'apto') await DB.update('pacientes', S.det.id, { estado:'preparacion' });
+      await cargar(); await cargarDet(S.det.id); render();
+    });
+  },
   calNav(el){ S.calMes = moverMes(S.calMes, +el.dataset.m); render(); },
   calDia(el){ S.calDia = el.dataset.d; S.calMes = S.calDia.slice(0, 7); const y = window.scrollY; render(); window.scrollTo(0, y); },
   calNav2(el){ S.pick.mes = moverMes(S.pick.mes, +el.dataset.m); pintarPick(); },
@@ -2049,17 +2137,17 @@ const ACT = {
     const x = S.det.pend.find(p => p.id === el.dataset.id); if (!x) return;
     const listo = x.estado !== 'listo';
     await run(async () => {
-      await DB.update('pendientes', x.id, listo ? { estado:'listo', completado_at:new Date().toISOString(), completado_por:S.me.id } : { estado:'pendiente', completado_at:null, completado_por:null });
+      await DB.update('pendientes', x.id, listo ? Object.assign({ estado:'listo', completado_at:new Date().toISOString(), completado_por:S.me.id }, vencible(x.tipo) ? { fecha_resultado:hoyISO(), vence:addMeses(hoyISO(), VENCE_MESES) } : {}) : { estado:'pendiente', completado_at:null, completado_por:null, fecha_resultado:null, vence:null });
       await log(S.det.id, (listo ? 'MARCÓ LISTO: ' : 'VOLVIÓ A PENDIENTE: ') + x.descripcion);
       await cargarDet(S.det.id); render();
-      if (listo && S.det.p.estado === 'preparacion' && !S.det.pend.some(p => p.estado === 'pendiente')) toast('¡SIN PENDIENTES! PUEDES MARCARLO APTO');
+      if (listo && S.det.p.estado === 'preparacion' && !S.det.pend.some(p => p.estado === 'pendiente')) toast('¡SIN PENDIENTES! PUEDES MARCARLO COMPLETO');
     });
   },
   async pendListo(el){ await guardarPend(el.dataset.id, true); },
   async pendGuardar(el){ await guardarPend(el.dataset.id, null); },
   async pendReabrir(el){
     const x = S.det.pend.find(p => p.id === el.dataset.id);
-    await run(async () => { await DB.update('pendientes', x.id, { estado:'pendiente', completado_at:null, completado_por:null }); await log(S.det.id, 'VOLVIÓ A PENDIENTE: ' + x.descripcion); closeSheet(); await cargarDet(S.det.id); render(); });
+    await run(async () => { await DB.update('pendientes', x.id, { estado:'pendiente', completado_at:null, completado_por:null, fecha_resultado:null, vence:null }); await log(S.det.id, (vencInfo(x) && vencInfo(x).d < 0 ? 'VOLVIÓ A PEDIR (VENCIDO): ' : 'VOLVIÓ A PENDIENTE: ') + x.descripcion); closeSheet(); await cargarDet(S.det.id); render(); });
   },
   async pendBorrar(el){
     const x = S.det.pend.find(p => p.id === el.dataset.id);
@@ -2126,7 +2214,7 @@ const ACT = {
     if (!await ask(`¿MARCAR LOS ${xs.length} LABORATORIOS COMO LISTOS?`, 'SÍ, TODOS LISTOS')) return;
     await run(async () => {
       const now = new Date().toISOString();
-      for (const x of xs) await DB.update('pendientes', x.id, { estado:'listo', completado_at:now, completado_por:S.me.id });
+      for (const x of xs) await DB.update('pendientes', x.id, { estado:'listo', completado_at:now, completado_por:S.me.id, fecha_resultado:hoyISO(), vence:addMeses(hoyISO(), VENCE_MESES) });
       await log(S.det.id, `MARCÓ LISTOS ${xs.length} LABORATORIOS`);
       await cargarDet(S.det.id); render();
     });
@@ -2174,8 +2262,8 @@ const ACT = {
     const ln = p => `• ${nombreP(p)} (${p.cedula || 'S/C'}) - ${p.procedimiento || p.diagnostico || ''}${p.cirujano ? ' - CIRUJANO: ' + p.cirujano : ''}`;
     let t = `*CIRUGÍA ELECTIVA - ${fmtF(hoy)}*\n`; let last = '';
     if (cx.length){ t += '\n*CIRUGÍAS PRÓXIMAS*'; cx.forEach(p => { if (p.fecha_tentativa !== last){ last = p.fecha_tentativa; t += `\n_${diaSemana(last)} ${fmtF(last)}_`; } t += '\n' + ln(p) + (p.estado === 'apto' ? ' [TENTATIVA]' : ''); }); }
-    if (sf.length) t += '\n\n*APTOS SIN FECHA*\n' + sf.map(ln).join('\n');
-    if (!cx.length && !sf.length) t += '\nNO HAY PACIENTES APTOS NI PROGRAMADOS.';
+    if (sf.length) t += '\n\n*COMPLETOS ESPERANDO TURNO*\n' + sf.map(ln).join('\n');
+    if (!cx.length && !sf.length) t += '\nNO HAY PACIENTES COMPLETOS NI PROGRAMADOS.';
     abrirUrl('https://wa.me/?text=' + encodeURIComponent(t));
   },
   residentes: () => go('residentes'),
@@ -2225,6 +2313,9 @@ async function guardarPend(id, marcarListo){
   await run(async () => {
     const patch = { resultado, patologico:pat };
     if (marcarListo){ Object.assign(patch, { estado:'listo', completado_at:new Date().toISOString(), completado_por:S.me.id }); }
+    if (vencible(x.tipo) && (marcarListo || x.estado === 'listo')){
+      const fr = valor('pr-fr') || hoyISO(); patch.fecha_resultado = fr; patch.vence = valor('pr-ve') || addMeses(fr, VENCE_MESES);
+    }
     await DB.update('pendientes', x.id, patch);
     let acc = (marcarListo ? 'MARCÓ LISTO: ' : 'ACTUALIZÓ: ') + x.descripcion + (resultado ? ' (' + resultado + ')' : '');
     if (pat && marcarListo){
@@ -2239,7 +2330,7 @@ async function guardarPend(id, marcarListo){
     }
     await log(S.det.id, acc);
     closeSheet(); await cargarDet(S.det.id); render();
-    if (marcarListo && S.det.p.estado === 'preparacion' && !S.det.pend.some(p => p.estado === 'pendiente')) toast('¡SIN PENDIENTES! PUEDES MARCARLO APTO');
+    if (marcarListo && S.det.p.estado === 'preparacion' && !S.det.pend.some(p => p.estado === 'pendiente')) toast('¡SIN PENDIENTES! PUEDES MARCARLO COMPLETO');
   });
 }
 async function abrirPaciente(id){
@@ -2290,6 +2381,7 @@ document.addEventListener('click', e => {
   f(el, e);
 });
 document.addEventListener('input', e => {
+  if (e.target.dataset && e.target.dataset.mask) aplicarMascara(e.target);
   const k = e.target.dataset && e.target.dataset.in;
   if (k === 'q'){ S.q = e.target.value; $('#plist').innerHTML = listaHTML(); }
   const hk = e.target.dataset && e.target.dataset.hk; if (hk && S.hist){ S.hist.h[hk] = e.target.value; S.hist.dirty = true; }
