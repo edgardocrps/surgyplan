@@ -349,7 +349,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '1.6';
+const VERSION = '1.7';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -1554,7 +1554,9 @@ function plantilla(tipo, p){
   const nom = titulo(String(p.nombres || '').split(' ')[0] + ' ' + String(p.apellidos || '').split(' ')[0]);
   const cx = titulo(p.procedimiento || 'su cirugía');
   const ab = (S.det && S.det.id === p.id ? S.det.pend.filter(x => x.estado === 'pendiente') : (S.abMap[p.id] || []));
-  const saludo = `Buen día, ${trato} ${nom}. Le escribimos de ${CONFIG.NOMBRE_CONSULTA}.`;
+  let yo = titulo(String(S.me && S.me.nombre || '').trim());
+  if (/^dra\.?\s/i.test(yo)) yo = 'la ' + yo; else if (/^dr\.?\s/i.test(yo)) yo = 'el ' + yo;
+  const saludo = `Buen día, ${trato} ${nom}. Le escribe ${yo ? yo + ', ' : 'el '}residente de Cirugía General del Hospital Universitario Dr. Alfredo Van Grieken.`;
   if (tipo === 'pendientes') return `${saludo} Para continuar con la preparación de su cirugía (${cx}), queremos saber si ya tiene listo lo siguiente:\n\n${ab.length ? ORDEN_T.map(t => { const xs = ab.filter(x => x.tipo === t); return xs.length ? `• ${({ valoracion:'Valoraciones', laboratorio:'Laboratorios', imagen:'Estudios de imagen', material:'Materiales', otro:'Otros' })[t]}: ${xs.map(x => x.descripcion).join(', ')}` : ''; }).filter(Boolean).join('\n') : '• (sin pendientes registrados)'}\n\nPor favor indíquenos por esta vía qué ya tiene listo, o si tiene alguna dificultad. ¡Gracias!`;
   if (tipo === 'cita') return `${saludo} Le recordamos su control en la consulta${p.proxima_cita ? ' el día ' + diaSemana(p.proxima_cita).toLowerCase() + ' ' + fmtF(p.proxima_cita) : ''}. Traiga sus resultados de laboratorio, valoraciones y estudios. ¡Gracias!`;
   if (tipo === 'cirugia') return `${saludo} Su cirugía (${cx}) está planificada${p.fecha_tentativa ? ' para el día ' + diaSemana(p.fecha_tentativa).toLowerCase() + ' ' + fmtF(p.fecha_tentativa) : ''}. Le confirmaremos las indicaciones (ayuno, hora de ingreso y materiales) por esta vía. ¡Gracias!`;
