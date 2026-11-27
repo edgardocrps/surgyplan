@@ -262,6 +262,22 @@ details summary{font-size:12px;font-weight:700;color:var(--accent);margin-top:10
   .hoja{box-shadow:none;margin:0;padding:0;max-width:none;font-size:11.5pt;page-break-after:always;break-after:page}
   .hoja:last-child{page-break-after:auto;break-after:auto}
 }
+/* ======== pantalla de carga y aviso de conexión ======== */
+#splash{position:fixed;inset:0;z-index:200;background:linear-gradient(160deg,#0b4f6c 0%,#0e7490 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s ease}
+#splash.hide{opacity:0;pointer-events:none}
+.sp-c{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px;animation:spin-in .6s ease-out}
+.sp-logo{width:96px;height:96px;border-radius:28px;background:rgba(255,255,255,.14);display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.sp-logo svg{width:58px;height:58px;fill:#fff}
+.sp-t{font-size:32px;font-weight:800;margin-top:18px;text-transform:none;letter-spacing:.01em}
+.sp-s{font-size:11.5px;font-weight:600;opacity:.85;margin-top:4px;letter-spacing:.06em}
+.sp-spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;margin-top:34px;animation:girar .9s linear infinite}
+.sp-msg{font-size:11px;font-weight:700;opacity:.8;margin-top:12px;letter-spacing:.05em;min-height:14px}
+.sp-cred{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 26px);text-align:center;font-size:13px;opacity:.9;text-transform:none;font-weight:500}
+@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes spin-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.top .sync{display:block;width:max-content;max-width:100%;margin-top:3px;background:rgba(255,255,255,.2);border-radius:8px;padding:1px 8px;font-size:10.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.top .sync.off{background:#fbbf24;color:#3b2500}
+.top .sync[hidden]{display:none}
 /* ======== diseño v1.6 ======== */
 :root{--bg:#eef3f6;--hero:linear-gradient(135deg,#0b4f6c 0%,#0e7490 100%);--shadow:0 1px 2px rgba(16,42,67,.06),0 4px 14px rgba(16,42,67,.07);--r:16px}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0b1216; --hero:linear-gradient(135deg,#0c3346 0%,#0f4c5c 100%); --shadow:none } }
@@ -330,6 +346,16 @@ details summary{font-size:12px;font-weight:700;color:var(--accent);margin-top:10
 </head>
 <body>
 <div id="bar"></div>
+<div id="splash" role="status" aria-label="Cargando SurgyPlan">
+  <div class="sp-c">
+    <div class="sp-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div>
+    <div class="sp-t">SurgyPlan</div>
+    <div class="sp-s">SEGUIMIENTO DE PACIENTES DE CIRUGÍA ELECTIVA</div>
+    <div class="sp-spin"></div>
+    <div class="sp-msg" id="sp-msg">CARGANDO…</div>
+  </div>
+  <div class="sp-cred">Diseñado por Dr. Edgardo Caripas</div>
+</div>
 <div id="app"></div>
 <div id="sheet-root"></div>
 <div id="dlg-root"></div>
@@ -349,7 +375,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '1.9';
+const VERSION = '2.0';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -696,7 +722,162 @@ function semilla(){
   ];
   return { pacientes:[a,b,c,d,e,f], pendientes:pend, seguimientos:seg, adjuntos:[], actividad:act, perfiles:[DEMO_ME] };
 }
-const DB = DEMO ? LocalDB : RemoteDB;
+/* ---------------- capa de datos: copia en el teléfono + cola de cambios (funciona sin internet) ---------------- */
+const IDB = {
+  p:null,
+  open(){
+    if (!this.p) this.p = new Promise((res, rej) => {
+      try{
+        const r = indexedDB.open('surgyplan', 1);
+        r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); if (!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs'); };
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      }catch(e){ rej(e); }
+    });
+    return this.p;
+  },
+  async tx(store, mode, fn){ const d = await this.open(); return new Promise((res, rej) => { const t = d.transaction(store, mode); const q = fn(t.objectStore(store)); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); },
+  get(s, k){ return this.tx(s, 'readonly', o => o.get(k)); },
+  set(s, k, v){ return this.tx(s, 'readwrite', o => o.put(v, k)); },
+  del(s, k){ return this.tx(s, 'readwrite', o => o.delete(k)); },
+  clear(s){ return this.tx(s, 'readwrite', o => o.clear()); },
+};
+function filtrar(arr, f = {}){
+  let rows = (arr || []).filter(r => Object.entries(f.eq || {}).every(([k, v]) => String(r[k]) === String(v)));
+  if (f.order){ const [c, dir] = f.order.split('.'); rows = [...rows].sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (dir === 'desc' ? -1 : 1)); }
+  if (f.limit) rows = rows.slice(0, f.limit);
+  return JSON.parse(JSON.stringify(rows));
+}
+const TABLAS = ['perfiles','pacientes','pendientes','seguimientos','adjuntos','actividad'];
+const AUTO = { pacientes:['created_by','updated_by'], pendientes:['created_by'], seguimientos:['autor_id'], adjuntos:['autor_id'], actividad:['autor_id'] };
+const vacio = () => ({ perfiles:[], pacientes:[], pendientes:[], seguimientos:[], adjuntos:[], actividad:[] });
+const SyncDB = {
+  m:vacio(), q:[], urls:{}, lastPull:0, estado:'ok', objUrls:{},
+  key(){ return 'm:' + (SB.sess && SB.sess.user_id || ''); },
+  async load(){
+    try{ const v = await IDB.get('kv', this.key()); if (v && v.m){ this.m = Object.assign(vacio(), v.m); this.q = v.q || []; this.urls = v.urls || {}; this.lastPull = v.lastPull || 0; } }catch(e){}
+  },
+  persist(){
+    clearTimeout(this.pt);
+    this.pt = setTimeout(() => IDB.set('kv', this.key(), { m:this.m, q:this.q, urls:this.urls, lastPull:this.lastPull }).catch(() => {}), 200);
+  },
+  async borrarTodo(){ this.m = vacio(); this.q = []; this.urls = {}; this.lastPull = 0; try{ await IDB.del('kv', this.key()); await IDB.clear('blobs'); }catch(e){} },
+  setEstado(e){ this.estado = e; pintarSync(); },
+  encolar(op){ this.q.push(op); this.persist(); pintarSync(); setTimeout(() => this.flush().catch(() => {}), 50); },
+  tocar(pid){ const p = this.m.pacientes.find(x => x.id === pid); if (p){ p.updated_at = new Date().toISOString(); p.updated_by = S.me.id; } },
+
+  async select(t, f){ return filtrar(this.m[t], f); },
+  async insert(t, rows){
+    const now = new Date().toISOString();
+    if (t === 'pacientes'){ const ced = rows[0] && rows[0].cedula; if (ced && this.m.pacientes.some(p => p.cedula === ced)) throw new ErrApp('YA EXISTE UN PACIENTE CON ESA CÉDULA'); }
+    const out = rows.map(r => {
+      const x = Object.assign({ id:uuid(), created_at:now }, r);
+      (AUTO[t] || []).forEach(k => { if (x[k] == null) x[k] = S.me.id; });
+      if (t === 'pacientes'){ x.updated_at = now; x.estado = x.estado || 'preparacion'; }
+      if (t === 'pendientes'){ x.estado = x.estado || 'pendiente'; x.patologico = !!x.patologico; }
+      if (t === 'seguimientos') x.fecha = x.fecha || hoyISO();
+      this.m[t].push(x); return x;
+    });
+    if (t !== 'pacientes' && t !== 'actividad') out.forEach(x => this.tocar(x.paciente_id));
+    this.encolar({ op:'insert', t, rows:JSON.parse(JSON.stringify(out)) });
+    return JSON.parse(JSON.stringify(out));
+  },
+  async update(t, id, patch){
+    const r = this.m[t].find(x => x.id === id); if (!r) throw new ErrApp('NO ENCONTRADO');
+    Object.assign(r, patch);
+    if (t === 'pacientes'){ r.updated_at = new Date().toISOString(); r.updated_by = S.me.id; }
+    else if (r.paciente_id) this.tocar(r.paciente_id);
+    this.encolar({ op:'update', t, id, patch:JSON.parse(JSON.stringify(patch)) });
+    return JSON.parse(JSON.stringify(r));
+  },
+  async remove(t, id){
+    this.m[t] = this.m[t].filter(x => x.id !== id);
+    if (t === 'pacientes') ['pendientes','seguimientos','adjuntos','actividad'].forEach(k => { this.m[k] = this.m[k].filter(x => x.paciente_id !== id); });
+    if (t === 'pendientes') this.m.adjuntos.forEach(a => { if (a.pendiente_id === id) a.pendiente_id = null; });
+    this.encolar({ op:'delete', t, id });
+  },
+  async upload(path, blob){ await IDB.set('blobs', path, blob); this.encolar({ op:'upload', path }); return path; },
+  async signed(paths){
+    const m = {}, faltan = [];
+    for (const p of paths){
+      let b = null; try{ b = await IDB.get('blobs', p); }catch(e){}
+      if (b){ m[p] = this.objUrls[p] || (this.objUrls[p] = URL.createObjectURL(b)); continue; }
+      const u = this.urls[p]; if (u && u.exp > Date.now()) m[p] = u.url; else faltan.push(p);
+    }
+    if (faltan.length && navigator.onLine !== false){
+      try{ const r = await RemoteDB.signed(faltan); const exp = Date.now() + 50 * 60e3; Object.entries(r).forEach(([p, url]) => { m[p] = url; this.urls[p] = { url, exp }; }); this.persist(); }
+      catch(e){ faltan.forEach(p => { if (this.urls[p]) m[p] = this.urls[p].url; }); }
+    }
+    return m;
+  },
+  async removeFiles(paths){ paths.forEach(p => IDB.del('blobs', p).catch(() => {})); this.encolar({ op:'rmfiles', paths }); },
+
+  /* ---- envío de la cola al servidor, en orden ---- */
+  async enviar(op){
+    const J = { 'Content-Type':'application/json' };
+    if (op.op === 'insert') return SB.req(`/rest/v1/${op.t}?on_conflict=id`, { method:'POST', headers:Object.assign({ Prefer:'resolution=ignore-duplicates,return=minimal' }, J), body:JSON.stringify(op.rows) });
+    if (op.op === 'update') return SB.req(`/rest/v1/${op.t}?id=eq.${encodeURIComponent(op.id)}`, { method:'PATCH', headers:Object.assign({ Prefer:'return=minimal' }, J), body:JSON.stringify(op.patch) });
+    if (op.op === 'delete') return SB.req(`/rest/v1/${op.t}?id=eq.${encodeURIComponent(op.id)}`, { method:'DELETE' });
+    if (op.op === 'upload'){
+      let b = null; try{ b = await IDB.get('blobs', op.path); }catch(e){} if (!b) return;
+      try{ await RemoteDB.upload(op.path, b); } catch(e){ if (!(e.status === 409 || /exists|duplicate/i.test(e.message))) throw e; }
+      return;
+    }
+    if (op.op === 'rmfiles') return RemoteDB.removeFiles(op.paths);
+  },
+  flush(){
+    if (DEMO || !SB.sess) return Promise.resolve();
+    if (this.flushing) return this.flushing;
+    this.flushing = (async () => {
+      while (this.q.length){
+        const op = this.q[0];
+        try{ await this.enviar(op); }
+        catch(e){
+          if (e.code === 'net' || e.code === 'auth' || !e.status || e.status >= 500){ this.setEstado('offline'); if (e.code === 'auth') throw e; return; }
+          this.q.shift(); this.persist(); this.rechazados = (this.rechazados || 0) + 1;
+          toast('UN CAMBIO NO SE PUDO GUARDAR EN EL SERVIDOR: ' + e.message); continue;
+        }
+        this.q.shift(); this.persist(); pintarSync();
+      }
+      if (this.estado === 'offline') this.setEstado('ok');
+    })().finally(() => { this.flushing = null; pintarSync(); });
+    return this.flushing;
+  },
+  async pull(){
+    const out = {};
+    for (const t of TABLAS){
+      const actividad = t === 'actividad'; let rows = [], off = 0;
+      for (;;){
+        const r = await SB.req(`/rest/v1/${t}?select=*&order=${actividad ? 'created_at.desc' : 'id.asc'}&limit=1000&offset=${off}`) || [];
+        rows = rows.concat(r); if (r.length < 1000 || (actividad && rows.length >= 600)) break; off += 1000;
+      }
+      out[t] = rows;
+    }
+    if (this.q.length) return false;           // se hicieron cambios mientras bajaba: se trae en la próxima
+    this.m = out; this.lastPull = Date.now(); this.persist(); return true;
+  },
+  sync(){
+    if (DEMO) return Promise.resolve(true);
+    if (this.syncing) return this.syncing;
+    this.syncing = (async () => {
+      await this.flush();
+      if (this.q.length) return false;
+      try{ const ok = await this.pull(); if (this.estado !== 'ok') this.setEstado('ok'); return ok; }
+      catch(e){ if (e.code === 'auth') throw e; this.setEstado('offline'); return false; }
+    })().finally(() => { this.syncing = null; pintarSync(); });
+    return this.syncing;
+  },
+};
+function textoSync(){
+  if (DEMO) return '';
+  const n = SyncDB.q.length, off = SyncDB.estado === 'offline' || navigator.onLine === false;
+  if (off) return `SIN CONEXIÓN${n ? ` · ${n} CAMBIO${n > 1 ? 'S' : ''} POR SUBIR` : ' · DATOS DEL ' + (SyncDB.lastPull ? fmtFH(SyncDB.lastPull) : '—')}`;
+  if (n) return `SUBIENDO ${n} CAMBIO${n > 1 ? 'S' : ''}…`;
+  return '';
+}
+function pintarSync(){ const e = document.getElementById('syncst'); if (!e) return; const t = textoSync(); e.textContent = t; e.hidden = !t; e.classList.toggle('off', SyncDB.estado === 'offline' || navigator.onLine === false); }
+window.addEventListener('online', () => { if (!DEMO && S.me) { SyncDB.setEstado('ok'); refrescar(false); } });
+window.addEventListener('offline', () => { if (!DEMO) SyncDB.setEstado('offline'); });
+const DB = DEMO ? LocalDB : SyncDB;
 
 /* ---------------- estado ---------------- */
 const S = {
@@ -751,6 +932,7 @@ function render(){
   const nav = ['lista','agenda','novedades','mas'].includes(v.v);
   app.innerHTML = topbar(v) + `<div class="wrap">${(views[v.v] || vLista)()}</div>` + (nav ? navbar(v.v) : '');
   if (v.v === 'form') initForm();
+  pintarSync();
 }
 function topbar(v){
   const t = {
@@ -770,7 +952,7 @@ function topbar(v){
   if (v.v === 'form') right += `<button class="ib" data-act="guardarForm" aria-label="Guardar">${icon('check')}</button>`;
   if (v.v === 'hist') right += `<button class="ib" data-act="verDoc" aria-label="Ver documento">${icon('open')}</button><button class="ib" data-act="guardarHist" aria-label="Guardar">${icon('check')}</button>`;
   if (v.v === 'doc') right += `<button class="ib" data-act="imprimir" aria-label="Imprimir">${icon('share')}</button>`;
-  return `<header class="top">${backBtn}<h1 style="${v.v === 'lista' ? 'text-transform:none' : ''}">${esc(t[0])}<span class="sub">${esc(t[1])}</span></h1>${right}</header>`;
+  return `<header class="top">${backBtn}<h1 style="${v.v === 'lista' ? 'text-transform:none' : ''}">${esc(t[0])}<span class="sub">${esc(t[1])}</span><span class="sync" id="syncst" hidden></span></h1>${right}</header>`;
 }
 function navbar(cur){
   const pend = S.me.rol === 'admin' ? S.perfiles.filter(p => !p.aprobado).length : 0;
@@ -1785,8 +1967,10 @@ const ACT = {
   },
   verificar: () => run(entrar),
   async salir(){
-    if (!await ask('¿CERRAR SESIÓN EN ESTE TELÉFONO?', 'CERRAR SESIÓN')) return;
+    const n = DEMO ? 0 : SyncDB.q.length;
+    if (!await ask(n ? `HAY ${n} CAMBIO${n > 1 ? 'S' : ''} QUE AÚN NO SE HAN SUBIDO AL SERVIDOR. SI CIERRAS SESIÓN AHORA <b>SE PERDERÁN</b>. ¿CERRAR DE TODAS FORMAS?` : '¿CERRAR SESIÓN EN ESTE TELÉFONO? SE BORRARÁ LA COPIA DE LOS PACIENTES GUARDADA EN ESTE TELÉFONO.', 'CERRAR SESIÓN', !!n)) return;
     try{ await SB.req('/auth/v1/logout', { method:'POST' }); }catch(e){}
+    if (!DEMO) await SyncDB.borrarTodo();
     SB.setSess(null); S.me = null; S.pacientes = []; S.det = null; S.stack = [{ v:'lista' }]; render();
   },
   refrescar: () => refrescar(true),
@@ -2069,21 +2253,29 @@ async function abrirPaciente(id){
 }
 async function refrescar(manual){
   const v = view();
+  let ok = true;
   await run(async () => {
+    if (!DEMO) ok = await SyncDB.sync();
+    if (!DEMO){ const yo = SyncDB.m.perfiles.find(x => x.id === S.me.id); if (yo) S.me = yo; }
     await cargar();
     if (v.v === 'paciente') await cargarDet(v.id);
     if (v.v === 'novedades') S.feed = await DB.select('actividad', { order:'created_at.desc', limit:120 });
   });
   if (view() === v && v.v !== 'form'){ const y = window.scrollY; render(); window.scrollTo(0, y); }
-  if (manual) toast('ACTUALIZADO');
+  if (manual) toast(!ok && SyncDB.estado === 'offline' ? 'SIN CONEXIÓN: SE MUESTRAN LOS DATOS GUARDADOS' : !ok && SyncDB.q.length ? 'HAY CAMBIOS POR SUBIR; SE ENVIARÁN AL VOLVER LA SEÑAL' : 'ACTUALIZADO');
 }
 async function entrar(){
   if (DEMO){ S.me = (LocalDB.load().perfiles || [DEMO_ME])[0]; }
   else {
     if (!SB.sess || !SB.sess.user_id) throw new ErrApp('SESIÓN CERRADA', 'auth');
-    const r = await DB.select('perfiles', { eq:{ id:SB.sess.user_id } });
-    if (!r[0]) throw new ErrApp('NO SE ENCONTRÓ TU PERFIL. CONTACTA AL ADMINISTRADOR.');
-    S.me = r[0];
+    await SyncDB.load();
+    const mio = () => SyncDB.m.perfiles.find(x => x.id === SB.sess.user_id);
+    if (!SyncDB.lastPull || !mio() || !mio().aprobado){
+      await SyncDB.sync();   // primera vez (o cuenta por aprobar): hay que descargar
+      if (!SyncDB.lastPull) throw new ErrApp(SyncDB.estado === 'offline' ? 'SIN CONEXIÓN. LA PRIMERA VEZ QUE ENTRAS EN ESTE TELÉFONO NECESITAS INTERNET PARA DESCARGAR LOS PACIENTES.' : 'NO SE PUDIERON DESCARGAR LOS DATOS. INTENTA DE NUEVO.');
+    } else setTimeout(() => refrescar(false), 400);   // abre al instante con lo guardado y se actualiza de fondo
+    if (!mio()) throw new ErrApp('NO SE ENCONTRÓ TU PERFIL. CONTACTA AL ADMINISTRADOR.');
+    S.me = mio();
     LS.set('sp_visto', true);
   }
   if (S.me.aprobado) await cargar();
@@ -2133,12 +2325,20 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------------- inicio ---------------- */
+const T0 = Date.now();
+function quitarSplash(){
+  const s = $('#splash'); if (!s || s.dataset.q) return; s.dataset.q = '1';
+  setTimeout(() => { s.classList.add('hide'); setTimeout(() => s.remove(), 500); }, Math.max(0, 1400 - (Date.now() - T0)));
+}
+setTimeout(quitarSplash, 12000);   // por si algo tarda demasiado
 (async function boot(){
   if (DEMO || SB.sess){
     S.booting = true; render();
+    if (!DEMO){ try{ await SyncDB.load(); }catch(e){} if (!SyncDB.lastPull){ const m = $('#sp-msg'); if (m) m.textContent = 'DESCARGANDO PACIENTES…'; } }
     try{ await entrar(); S.booting = false; }
     catch(e){ S.booting = false; if (e.code === 'auth'){ S.me = null; render(); } else { $('#app').innerHTML = `<div class="login"><div class="logo">${icon('clip')}</div><h1>SurgyPlan</h1><p class="empty">${esc(e.message)}</p><button class="btn" onclick="location.reload()">REINTENTAR</button></div>`; } }
   } else render();
+  quitarSplash();
 })();
 </script>
 </body>
