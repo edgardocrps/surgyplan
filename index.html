@@ -32,10 +32,6 @@
     --shadow:none;
   }
 }
-:root[data-theme="dark"]{
-  --bg:#0d1419; --card:#162129; --ink:#e4edf2; --muted:#98a9b4; --line:#273741;
-  --brand:#0f3a4f; --brand-ink:#e6f2f7; --soft:#1b2c36; --accent:#38bdf8;
-}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15.5px;line-height:1.42}
 body{overscroll-behavior-y:contain;text-transform:uppercase}
@@ -366,7 +362,41 @@ details summary{font-size:12px;font-weight:700;color:var(--accent);margin-top:10
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .mt{margin-top:10px}
+/* ======== modo oscuro elegido a mano (MÁS → APARIENCIA); "automático" sigue al teléfono con las reglas de arriba ======== */
+:root[data-theme="dark"]{
+  --bg:#0b1216; --card:#162129; --ink:#e4edf2; --muted:#98a9b4; --line:#273741;
+  --brand:#0f3a4f; --brand-ink:#e6f2f7; --soft:#1b2c36; --accent:#38bdf8;
+  --prep:#fcd38a; --prep-bg:#352a14; --ok:#6ee7a8; --ok-bg:#15301f; --prog:#93b4ff; --prog-bg:#1a2540;
+  --oper:#c4b5fd; --oper-bg:#2a2245; --bad:#ff8a80; --bad-bg:#3a1d1b; --wa:#25c26a;
+  --t-val:#c4b5fd; --t-lab:#5eead4; --t-img:#93b4ff; --t-mat:#fbbf24; --t-otro:#cbd5e1;
+  --shadow:none; --hero:linear-gradient(135deg,#0c3346 0%,#0f4c5c 100%);
+  --c-rojo:#3a1d1b; --c-rojo-b:#6b2d28; --c-azul:#16233d; --c-azul-b:#2c4a80; --c-verde:#12301f; --c-verde-b:#245a3a; --c-gris:#1d262d; --c-gris-b:#34424d; --gris:#cbd5e1; --gris-bg:#2b3640;
+  color-scheme:dark;
+}
+:root[data-theme="dark"] .card{border-color:var(--line)}
+:root[data-theme="light"]{color-scheme:light}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ color-scheme:dark } }
+.cirsel{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px;font-size:12px;font-weight:700}
+.cirsel.on{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+.temas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.temas button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;font-weight:800;cursor:pointer;color:var(--ink)}
+.temas button.on{border-color:var(--accent);background:var(--soft)}
+.temas .mu{width:44px;height:30px;border-radius:8px;border:1px solid rgba(127,127,127,.4);overflow:hidden;display:flex}
+.temas .mu i{flex:1}
 </style>
+<script>
+/* Modo claro / oscuro elegido en MÁS → APARIENCIA (se aplica antes de pintar para que no parpadee) */
+function aplicarTema(){
+  var t = window.__tema || 'auto';
+  if (!window.__tema){ try{ t = JSON.parse(localStorage.getItem('sp_tema')) || 'auto'; }catch(e){} }
+  var r = document.documentElement;
+  if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
+  var oscuro = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', oscuro ? '#0c3346' : '#0b4f6c');
+}
+aplicarTema();
+try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarTema); }catch(e){}
+</script>
 </head>
 <body>
 <div id="bar"></div>
@@ -399,7 +429,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '2.5';
+const VERSION = '2.6';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -905,7 +935,7 @@ const DB = DEMO ? LocalDB : SyncDB;
 
 /* ---------------- estado ---------------- */
 const S = {
-  me:null, perfiles:[], pacientes:[], abMap:{}, filtro:'activos', q:'', soloMios:LS.get('sp_mios', false), pat:'',
+  me:null, perfiles:[], pacientes:[], abMap:{}, filtro:'activos', q:'', soloMios:LS.get('sp_mios', false), pat:'', cir:'',
   stack:[{ v:'lista' }], det:null, feed:null, loaded:false, authTab:LS.get('sp_visto', false) ? 'login' : 'reg', sel:null,
   calMes:hoyISO().slice(0, 7), calDia:hoyISO(), pick:null,
 };
@@ -1043,6 +1073,7 @@ function vEspera(){
 function base(){
   let l = S.pacientes.filter(p => S.filtro === 'activos' ? ACTIVOS.includes(p.estado) : p.estado === S.filtro);
   if (S.soloMios) l = l.filter(p => p.residente_id === S.me.id || (!p.residente_id && p.created_by === S.me.id));
+  if (S.cir) l = l.filter(p => U(p.cirujano) === S.cir);
   return l;
 }
 function filtrados(){
@@ -1101,6 +1132,14 @@ function listaHTML(){
   return PATOLOGIAS.map(([n]) => { const xs = l.filter(p => patologiaDe(p) === n);
     return xs.length ? `<div class="patg">${n} <b>(${xs.length})</b></div>${xs.map(card).join('')}` : ''; }).join('');
 }
+/* Filtro por cirujano: aparece cuando hay pacientes con cirujano asignado */
+function filtroCirujano(){
+  const est = p => S.filtro === 'activos' ? ACTIVOS.includes(p.estado) : p.estado === S.filtro;
+  const cnt = {}; S.pacientes.filter(est).forEach(p => { const c = U(p.cirujano); if (c) cnt[c] = (cnt[c] || 0) + 1; });
+  const lista = Object.keys(cnt).sort(); if (S.cir && !lista.includes(S.cir)) lista.unshift(S.cir);
+  if (!lista.length) return '';
+  return `<select class="cirsel ${S.cir ? 'on' : ''}" data-chg="cir" aria-label="Filtrar por cirujano"><option value="">TODOS LOS CIRUJANOS</option>${lista.map(c => `<option value="${esc(c)}" ${S.cir === c ? 'selected' : ''}>${esc(c)} (${cnt[c] || 0})</option>`).join('')}</select>`;
+}
 function patChips(){
   const b = base(); const cnt = n => b.filter(p => patologiaDe(p) === n).length;
   return `<div class="chips" id="patchips"><button class="chip ${!S.pat ? 'on' : ''}" data-act="pat" data-k="">TODAS LAS PATOLOGÍAS</button>${PATOLOGIAS.map(([n]) => { const c = cnt(n); return c || S.pat === n ? `<button class="chip ${S.pat === n ? 'on' : ''}" data-act="pat" data-k="${n}">${n} <b>${c}</b></button>` : ''; }).join('')}</div>`;
@@ -1114,7 +1153,7 @@ function vLista(){
   ${archivo ? '' : `<div class="stats">${FILTROS.filter(([k]) => k !== 'operado' && k !== 'suspendido').map(([k, t]) => `<button class="stat st-${k} ${S.filtro === k ? 'on' : ''}" data-act="filtro" data-k="${k}"><b>${cnt(k)}</b><span>${t}</span></button>`).join('')}</div>
   ${cnt('suspendido') || S.filtro === 'suspendido' ? `<button class="link" data-act="filtro" data-k="${S.filtro === 'suspendido' ? 'activos' : 'suspendido'}" style="padding:2px 4px">${S.filtro === 'suspendido' ? '← VOLVER A ACTIVOS' : `VER SUSPENDIDOS (${cnt('suspendido')})`}</button>` : ''}`}
   ${patChips()}
-  <div class="subfil"><label class="tog"><input type="checkbox" data-chg="mios" ${S.soloMios ? 'checked' : ''}> SÓLO MIS PACIENTES</label></div>
+  <div class="subfil"><label class="tog"><input type="checkbox" data-chg="mios" ${S.soloMios ? 'checked' : ''}> SÓLO MIS PACIENTES</label>${filtroCirujano()}</div>
   <div id="plist">${listaHTML()}</div>
   <button class="fab" data-act="nuevo" aria-label="Nuevo paciente">${icon('add')}<span>NUEVO</span></button>`;
 }
@@ -1398,6 +1437,10 @@ function vNovedades(){
 function vMas(){
   const pend = S.perfiles.filter(p => !p.aprobado).length;
   return `${demoBanner()}
+  <div class="card sec"><h2>APARIENCIA</h2>
+    <div class="temas">${[['auto','AUTOMÁTICO','#f1f4f6','#0d1419'],['light','CLARO','#f1f4f6','#ffffff'],['dark','OSCURO','#0d1419','#162129']].map(([k, t, a, b]) =>
+      `<button class="${(window.__tema || LS.get('sp_tema', 'auto') || 'auto') === k ? 'on' : ''}" data-act="tema" data-k="${k}"><span class="mu"><i style="background:${a}"></i><i style="background:${b}"></i></span>${t}</button>`).join('')}</div>
+    <div class="small muted" style="margin-top:8px">AUTOMÁTICO: SIGUE EL MODO CLARO U OSCURO DEL TELÉFONO.</div></div>
   <div class="card sec"><h2>MI PERFIL</h2>
     <div><b>${esc(S.me.nombre || '—')}</b> · ${esc(S.me.anio || '')} ${S.me.rol === 'admin' ? '<span class="badge prog">ADMIN</span>' : ''}</div>
     <div class="small muted" style="text-transform:none">${esc(S.me.email || '')}</div>
@@ -2050,6 +2093,7 @@ const ACT = {
   askOk: () => closeAsk(true), askNo: () => closeAsk(false), askCancel: () => closeAsk(null),
   cerrarVisor: () => cerrarVisor(),
   authTab: el => { S.authTab = el.dataset.t; render(); },
+  tema(el){ window.__tema = el.dataset.k; LS.set('sp_tema', el.dataset.k); aplicarTema(); const y = window.scrollY; render(); window.scrollTo(0, y); },
   trato(el){
     const pre = el.dataset.pre, h = $('#' + pre + '-trato'); const nuevo = h.value === el.dataset.v ? '' : el.dataset.v;
     h.value = nuevo; document.querySelectorAll(`[data-act=trato][data-pre="${pre}"]`).forEach(b => b.classList.toggle('on', b.dataset.v === nuevo));
@@ -2431,6 +2475,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const k = e.target.dataset && e.target.dataset.chg;
   if (k === 'mios'){ S.soloMios = e.target.checked; LS.set('sp_mios', S.soloMios); render(); }
+  if (k === 'cir'){ S.cir = e.target.value; render(); }
   if (k === 'pat'){ const tx = $('#pr-tx'); if (tx) tx.hidden = !e.target.checked; }
   if (e.target.id === 'fileIn') subir([...e.target.files]);
 });
