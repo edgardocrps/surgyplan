@@ -260,6 +260,7 @@ details summary{font-size:12px;font-weight:700;color:var(--accent);margin-top:10
 .hoja table.hdr{width:100%;border-collapse:collapse;font-size:8.5pt;line-height:1.15;margin:0 0 10pt}
 .hoja table.hdr td{padding:0;vertical-align:top}
 .hoja table.hdr td.r{text-align:right}
+.hoja hr.sep{border:0;border-top:1pt solid #000;margin:10pt 0 10pt}
 @media print{
   @page{size:letter;margin:.5in}
   html,body{background:#fff !important}
@@ -398,7 +399,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '2.4';
+const VERSION = '2.5';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -1750,17 +1751,17 @@ function docHist(p, h){
     <tr>${celda('DIRECCIÓN Y TELÉFONO', 4)}</tr></table>`;
   // Encabezado de las hojas siguientes, como en SurgyDocs C (HUAVG a la izquierda; paciente a la derecha), sin fecha ni hora
   const encab = `<table class="hdr"><tr><td>HUAVG</td><td class="r">${esc(nombre)}</td></tr>
-    <tr><td></td><td class="r">${p.cedula ? 'C.I. ' + esc(p.cedula) : ''}</td></tr>
+    <tr><td>CIRUGÍA GENERAL</td><td class="r">${p.cedula ? 'C.I. ' + esc(p.cedula) : ''}</td></tr>
     <tr><td></td><td class="r">${ed !== '' ? ed + ' AÑOS' : ''}${p.historia ? `${ed !== '' ? '&nbsp; ' : ''}NH: ${esc(p.historia)}` : ''}</td></tr></table>`;
   const hoja1 = `<div class="hoja">
     <p class="enc">GOBERNACIÓN DEL ESTADO FALCÓN</p><p class="enc">SECRETARÍA DE SALUD</p><p class="enc">HOSPITAL UNIVERSITARIO DE CORO</p>
     <p class="tit">HISTORIA CLÍNICA</p><p class="banda p1">PARTE I</p>${cuadro}
-    <div class="linea" style="justify-content:flex-end"><span><span class="lb">NOMBRE Y APELLIDO:</span> ${esc(nombre)}${ed !== '' ? ' ' + ed + ' AÑOS' : ''}</span></div>
+    <div class="linea" style="justify-content:flex-start"><span><span class="lb">NOMBRE Y APELLIDO:</span> ${esc(nombre)}${ed !== '' ? ' ' + ed + ' AÑOS' : ''}</span></div>
     <p><span class="lb">MOTIVO DE CONSULTA:</span> “${esc(lim(g('MOTIVO')) || 'ELECTIVO')}”</p>
     <p class="j"><span class="lb">ENFERMEDAD ACTUAL:</span> ${esc(conPunto(txt(c, 'ENFERMEDAD').replace(/\.$/, '')))}</p>
     <p><span class="lb">DIAGNÓSTICOS DE INGRESO:</span></p>
     ${dx.map((d, i) => `<p>${i ? `<b>${i + 1}. ${esc(d)}.</b>` : `1. <b>${esc(d)}</b>.`}</p>`).join('') || '<p>1. </p>'}
-    <p><span class="lb">FECHA DE EGRESO:</span></p><p><span class="lb">INTERVENCIÓN:</span></p><p><span class="lb">DIAGNÓSTICOS DE EGRESO:</span></p></div>`;
+    <hr class="sep"><p><span class="lb">FECHA DE EGRESO:</span></p><p><span class="lb">INTERVENCIÓN:</span></p><p><span class="lb">DIAGNÓSTICOS DE EGRESO:</span></p></div>`;
   // ---- Parte II (hoja nueva)
   const fun = [['EF_GENERAL','GENERAL'],['EF_CABEZA','CABEZA'],['EF_OIDOS','OÍDOS'],['EF_OJOS','OJOS'],['EF_NARIZ','NARIZ'],['EF_BOCA','BOCA'],['EF_CARDIO','CARDIOVASCULAR'],
     ['EF_RESP','RESPIRATORIO'],['EF_GI','GASTROINTESTINAL'],['GINE','GINECOLÓGICO'],['EF_GU','GENITOURINARIO'],['EF_OSTEO','OSTEOMUSCULAR'],['EF_NERV','NERVIOSO Y MENTAL']];
