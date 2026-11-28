@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SurgyPlan">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>SurgyPlan</title>
@@ -238,30 +239,43 @@ details summary{font-size:12px;font-weight:700;color:var(--accent);margin-top:10
 .hsec span{flex:1}.hsec b{font-size:22px;line-height:1}
 .hopts{display:flex;flex-wrap:wrap;gap:6px}
 .hopts.col .chip{white-space:normal;text-align:left;width:100%}
+/* Hoja idéntica a las plantillas de SurgyDocs C (carta, márgenes 0,5", Calibri 12, interlineado 1,16, 8 pt después) */
 .docw{margin:0 -12px}
-.hoja{background:#fff;color:#000;max-width:816px;margin:12px auto;padding:46px 50px;box-shadow:0 2px 10px rgba(0,0,0,.25);font-family:Arial,Helvetica,sans-serif;font-size:11.5pt;line-height:1.35}
-.hoja p{margin:0 0 9px;text-align:justify}
-.hoja p.izq{text-align:left}
-.hoja p.dx{font-weight:700;margin:0 0 3px}
-.hoja p.cen{text-align:center;font-weight:700;margin:0}
+.hoja{width:8.5in;min-height:11in;box-sizing:border-box;background:#fff;color:#000;margin:12px auto;padding:.5in;box-shadow:0 2px 10px rgba(0,0,0,.25);
+  font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif;font-size:12pt;line-height:1.38;text-transform:none;zoom:var(--zh,1)}
+.hoja p{margin:0 0 8pt}
+.hoja .j{text-align:justify}
 .hoja .lb{font-weight:700;text-decoration:underline}
-.hoja .banda{background:#D0CECE;text-align:center;font-weight:700;padding:3px;margin:10px 0 12px}
-.hoja .subt{text-align:center;font-weight:700;text-decoration:underline;margin:14px 0 8px}
-.hoja .linea{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-.hoja hr{border:0;border-bottom:1px solid #000;margin:14px 0}
-.hoja table.cuadro{width:100%;border-collapse:collapse;font-size:9.5pt;line-height:1.25}
-.hoja table.cuadro td{border:1px solid #000;padding:4px 6px;vertical-align:top}
-.hoja table.cuadro td.cab{background:#eee}
-@media (max-width:700px){ .hoja{padding:22px 16px;font-size:10pt;margin:10px 4px} }
+.hoja .enc{font-size:9pt;font-weight:700;line-height:1.22;margin:0}
+.hoja .tit{text-align:center;font-weight:700;line-height:1.22;margin:6pt 0 0}
+.hoja .banda{background:#D0CECE;text-align:center;font-weight:700;margin:0 0 8pt}
+.hoja .banda.p1{background:#C9C9C9}
+.hoja .subt{text-align:center;font-weight:700;text-decoration:underline}
+.hoja .cen{text-align:center}
+.hoja .linea{display:flex;justify-content:space-between;gap:14px;margin:0 0 8pt}
+.hoja table.cuadro{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 8pt}
+.hoja table.cuadro td{border:.75pt solid #000;vertical-align:top;padding:1pt .075in 2pt;height:.444in;overflow:hidden}
+.hoja .cl{font-size:7.5pt;font-weight:700;line-height:1.25}
+.hoja .cv{font-size:10.5pt;line-height:1.2;margin-top:2pt}
 @media print{
-  @page{size:letter;margin:12mm}
+  @page{size:letter;margin:.5in}
   html,body{background:#fff !important}
-  .top,.nav,.fab,#toast,#bar,.noprint,#sheet-root,#dlg-root,#viewer{display:none !important}
+  .top,.nav,.fab,#toast,#bar,.noprint,#sheet-root,#dlg-root,#viewer,#splash{display:none !important}
   .wrap{padding:0 !important;max-width:none !important}
   .docw{margin:0}
-  .hoja{box-shadow:none;margin:0;padding:0;max-width:none;font-size:11.5pt;page-break-after:always;break-after:page}
+  .hoja{zoom:1 !important;width:auto;min-height:0;box-shadow:none;margin:0;padding:0;page-break-after:always;break-after:page}
   .hoja:last-child{page-break-after:auto;break-after:auto}
 }
+/* ======== tarjetas por color: rojo = con pendientes, azul = completos, verde = resueltos ======== */
+:root{ --c-rojo:#fde4e2; --c-rojo-b:#f5b5af; --c-azul:#e1ecfd; --c-azul-b:#a9c4f5; --c-verde:#dcf3e5; --c-verde-b:#9fd9b5; --c-gris:#eceff2; --c-gris-b:#c7cfd6; --gris:#475569; --gris-bg:#e2e8f0 }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --c-rojo:#3a1d1b; --c-rojo-b:#6b2d28; --c-azul:#16233d; --c-azul-b:#2c4a80; --c-verde:#12301f; --c-verde-b:#245a3a; --c-gris:#1d262d; --c-gris-b:#34424d; --gris:#cbd5e1; --gris-bg:#2b3640 } }
+.pcard.est-preparacion{background:var(--c-rojo);border:1px solid var(--c-rojo-b)}
+.pcard.est-apto,.pcard.est-programado{background:var(--c-azul);border:1px solid var(--c-azul-b)}
+.pcard.est-operado{background:var(--c-verde);border:1px solid var(--c-verde-b)}
+.pcard.est-suspendido{background:var(--c-gris);border:1px solid var(--c-gris-b)}
+.pcard .pc-who{border-top-color:rgba(0,0,0,.12)}
+.badge.gris,.av.gris{background:var(--gris-bg);color:var(--gris)}
+.pcard .av{box-shadow:0 0 0 2px rgba(255,255,255,.7)}
 /* ======== pantalla de carga y aviso de conexión ======== */
 #splash{position:fixed;inset:0;z-index:200;background:linear-gradient(160deg,#0b4f6c 0%,#0e7490 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s ease}
 #splash.hide{opacity:0;pointer-events:none}
@@ -299,7 +313,7 @@ details summary{font-size:12px;font-weight:700;color:var(--accent);margin-top:10
 .stat:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--sc)}
 .stat b{color:var(--sc)}
 .stat.on{outline:2px solid var(--sc);outline-offset:-2px}
-.st-activos{--sc:var(--accent)}.st-preparacion{--sc:var(--prep)}.st-apto{--sc:var(--ok)}.st-programado{--sc:var(--prog)}.st-operado{--sc:var(--oper)}.st-suspendido{--sc:var(--bad)}
+.st-activos{--sc:var(--accent)}.st-preparacion{--sc:var(--bad)}.st-apto{--sc:var(--prog)}.st-programado{--sc:var(--prog)}.st-operado{--sc:var(--oper)}.st-suspendido{--sc:var(--bad)}
 #patchips .chip{background:transparent;border-color:var(--line);font-size:11.5px;padding:6px 11px}
 #patchips .chip.on{background:var(--soft);color:var(--accent);border-color:var(--accent)}
 .patg{margin:20px 2px 2px;font-size:12px;color:var(--muted);align-items:center}
@@ -381,7 +395,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '2.1';
+const VERSION = '2.2';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -467,11 +481,11 @@ const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}
 
 /* ---------------- catálogos ---------------- */
 const ESTADOS = {
-  preparacion:{ t:'EN PREPARACIÓN', c:'prep' },
-  apto:{ t:'COMPLETO · ESPERA TURNO', c:'ok' },
+  preparacion:{ t:'EN PREPARACIÓN', c:'bad' },
+  apto:{ t:'COMPLETO · ESPERA TURNO', c:'prog' },
   programado:{ t:'PROGRAMADO', c:'prog' },
-  operado:{ t:'OPERADO / RESUELTO', c:'oper' },
-  suspendido:{ t:'SUSPENDIDO', c:'bad' },
+  operado:{ t:'OPERADO / RESUELTO', c:'ok' },
+  suspendido:{ t:'SUSPENDIDO', c:'gris' },
 };
 const ACTIVOS = ['preparacion','apto','programado'];
 const FILTROS = [['activos','ACTIVOS'],['preparacion','CON PENDIENTES'],['apto','ESPERANDO TURNO'],['programado','PROGRAMADOS'],['operado','OPERADOS / RESUELTOS'],['suspendido','SUSPENDIDOS']];
@@ -942,7 +956,11 @@ function render(){
   app.innerHTML = topbar(v) + `<div class="wrap">${(views[v.v] || vLista)()}</div>` + (nav ? navbar(v.v) : '');
   if (v.v === 'form') initForm();
   pintarSync();
+  ajustarHoja();
 }
+/* La hoja de la historia mide como una hoja carta real; en pantallas angostas se reduce entera (sin cambiar el diseño) */
+function ajustarHoja(){ try{ document.documentElement.style.setProperty('--zh', String(Math.min(1, (Math.min(window.innerWidth, 784) - 28) / 816))); }catch(e){} }
+window.addEventListener('resize', ajustarHoja);
 function topbar(v){
   const t = {
     lista:['SurgyPlan', `HOLA, ${String(S.me.nombre || '').split(' ').slice(0, 2).join(' ')} · ${diaSemana(hoyISO())} ${fmtCorta(hoyISO())}`],
@@ -1052,7 +1070,7 @@ function card(p){
   if (p.proxima_cita && ACTIVOS.includes(p.estado)) { const n = diasHasta(p.proxima_cita); f.push(`${mi('history')}CITA <b style="${n < 0 ? 'color:var(--bad)' : ''}">${fmtCorta(p.proxima_cita)}${n < 0 ? ' · VENCIDA' : ''}</b>`); }
   if (p.cirujano && p.estado !== 'suspendido') f.push(`${mi('people')}<b>${esc(p.cirujano)}</b>`);
   const ini = ((p.nombres || '').trim()[0] || '') + ((p.apellidos || '').trim()[0] || '');
-  return `<button class="card pcard" data-act="abrir" data-id="${p.id}">
+  return `<button class="card pcard est-${p.estado}" data-act="abrir" data-id="${p.id}">
     <div class="pc-top"><div class="av ${e.c}">${esc(ini)}</div>
       <div class="pc-id"><div class="nm">${esc(nombreP(p))}</div><div class="meta">${esc(p.cedula || 'SIN C.I.')}${ed !== '' ? ` · ${ed} AÑOS` : ''}</div></div>
       <span class="badge ${e.c}">${e.t}</span></div>
@@ -1084,7 +1102,7 @@ function vLista(){
   const cnt = k => S.pacientes.filter(p => k === 'activos' ? ACTIVOS.includes(p.estado) : p.estado === k).length;
   const archivo = S.filtro === 'operado';
   return `${demoBanner()}
-  <div class="seg"><button class="${archivo ? '' : 'on'}" data-act="filtro" data-k="activos">EN CURSO <b>${cnt('activos')}</b></button><button class="${archivo ? 'on' : ''}" data-act="filtro" data-k="operado">OPERADOS / RESUELTOS <b>${cnt('operado')}</b></button></div>
+  <div class="seg"><button class="${archivo ? '' : 'on'}" data-act="filtro" data-k="activos">EN CURSO <b>${cnt('activos')}</b></button><button class="${archivo ? 'on' : ''}" data-act="filtro" data-k="operado">PACIENTES RESUELTOS <b>${cnt('operado')}</b></button></div>
   <div class="search">${icon('search')}<input id="q" data-in="q" type="search" placeholder="BUSCAR NOMBRE, CÉDULA, DIAGNÓSTICO…" value="${esc(S.q)}" autocomplete="off"></div>
   ${archivo ? '' : `<div class="stats">${FILTROS.filter(([k]) => k !== 'operado' && k !== 'suspendido').map(([k, t]) => `<button class="stat st-${k} ${S.filtro === k ? 'on' : ''}" data-act="filtro" data-k="${k}"><b>${cnt(k)}</b><span>${t}</span></button>`).join('')}</div>
   ${cnt('suspendido') || S.filtro === 'suspendido' ? `<button class="link" data-act="filtro" data-k="${S.filtro === 'suspendido' ? 'activos' : 'suspendido'}" style="padding:2px 4px">${S.filtro === 'suspendido' ? '← VOLVER A ACTIVOS' : `VER SUSPENDIDOS (${cnt('suspendido')})`}</button>` : ''}`}
@@ -1562,11 +1580,12 @@ const opt = (k, t, o, vis) => ({ k, t, ty:'opt', o, vis });
 const fld = (k, t, ty, extra) => Object.assign({ k, t, ty:ty || 'text' }, extra || {});
 const siK = k => c => c.g(k) === "SÍ";
 const HSEC = [
-  { id:'ficha', t:'PARTE I · IDENTIFICACIÓN (CUADRO INSTITUCIONAL)', f:[
-    fld('FECHA', 'FECHA DE INGRESO', 'date'), fld('HORA', 'HORA', 'text', { ph:'EJ: 8:00AM' }), fld('UBICACION', 'UBICACIÓN (OPCIONAL)'),
-    fld('LUGAR_NAC', 'LUGAR DE NACIMIENTO'), fld('NACIONALIDAD', 'NACIONALIDAD'), fld('OCUPACION', 'OCUPACIÓN'),
-    fld('ea_procedencia', 'NATURAL Y PROCEDENTE DE'),
-    fld('EMERG_NOMBRE', 'EN CASO DE EMERGENCIA AVISAR A (APELLIDO Y NOMBRE)'), fld('EMERG_PARENTESCO', 'PARENTESCO'), fld('EMERG_DIR', 'DIRECCIÓN DEL CONTACTO') ]},
+  { id:'ficha', t:'PARTE I · CUADRO INSTITUCIONAL (HOSPITAL UNIVERSITARIO DE CORO)', f:[
+    fld('FECHA', 'FECHA', 'date'), fld('HORA', 'HORA', 'text', { ph:'EJ: 8:00AM' }),
+    fld('LUGAR_NAC', 'LUGAR DE NACIMIENTO'), fld('ea_procedencia', 'PROCEDENCIA (NATURAL Y PROCEDENTE DE)', 'text', { ph:'EJ: FALCÓN' }),
+    fld('NACIONALIDAD', 'NACIONALIDAD'), fld('OCUPACION', 'PROFESIÓN / OCUPACIÓN'),
+    fld('EMERG_NOMBRE', 'AVISAR EN CASO DE EMERGENCIA (APELLIDO Y NOMBRE)'), fld('EMERG_PARENTESCO', 'PARENTESCO'),
+    fld('EMERG_TEL', 'TELÉFONO DEL CONTACTO', 'tel'), fld('EMERG_DIR', 'DIRECCIÓN Y TELÉFONO DEL CONTACTO') ]},
   { id:'ea', t:'PARTE I · MOTIVO DE CONSULTA Y ENFERMEDAD ACTUAL', f:[
     fld('MOTIVO', 'MOTIVO DE CONSULTA'),
     opt('el_lado', 'LADO DE LA HERNIA', ['DERECHA','IZQUIERDA','BILATERAL'], c => c.pat === 'HERNIA INGUINAL'),
@@ -1662,6 +1681,7 @@ function campoH(f, c){
   if (f.ty === 'area') inp = `<textarea class="i" id="${id}" data-hk="${f.k}" style="min-height:${f.min || 70}px" placeholder="${esc(f.ph || '')}">${esc(val)}</textarea>`;
   else if (f.ty === 'date') inp = `<input class="i" type="date" id="${id}" data-hk="${f.k}" value="${esc(val)}">`;
   else if (f.ty === 'num') inp = `<input class="i" id="${id}" inputmode="decimal" data-hk="${f.k}" value="${esc(val)}">`;
+  else if (f.ty === 'tel') inp = `<input class="i" id="${id}" type="tel" inputmode="tel" data-hk="${f.k}" value="${esc(val)}" placeholder="0414-1234567">`;
   else if (f.ty === 'opt' || f.ty === 'opt1') inp = `<div class="hopts ${f.ty === 'opt1' ? 'col' : ''}">${f.o.map(o => `<button class="chip ${val === o ? 'on' : ''}" data-act="hopt" data-k="${f.k}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
   else inp = `<input class="i" id="${id}" data-hk="${f.k}" value="${esc(val)}" placeholder="${esc(f.ph || '')}"${f.mask ? ` data-mask="${f.mask}" inputmode="numeric"` : ''}>`;
   if (f.sug){ const s = f.sug(c); if (s.length) extra += `<div class="sug" style="margin-top:6px">${s.map(x => `<button class="sg" data-act="hsug" data-k="${f.k}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`; }
@@ -1700,48 +1720,49 @@ async function guardarHist(){
 /* ---------- documento ---------- */
 function docHist(p, h){
   const c = ctxH(p, h), g = c.g, ed = edad(p.fecha_nac);
-  const par = (etq, t, sep) => t ? `<p style="margin-bottom:${sep || 9}px"><span class="lb">${etq}</span> ${esc(conPunto(t))}</p>` : '';
-  const val = x => esc(x || '');
-  const fechaTxt = (fmtF(g('FECHA')) + '  ' + lim(g('HORA'))).trim();
+  // Párrafo "ETIQUETA: texto" como en la plantilla (etiqueta en negrita y subrayada, texto justificado)
+  const par = (etq, t) => t ? `<p class="j"><span class="lb">${etq}</span> ${esc(conPunto(t))}</p>` : '';
   const nombre = `${U(p.nombres)} ${U(p.apellidos)}`.trim();
-  const dx = String(g('DX_L') || p.diagnostico || '').split('\n').map(x => lim(x.replace(/^[-•\d.\s]+/, ''))).filter(Boolean);
-  // Parte I
-  const cuadro = `<table class="cuadro">
-    <tr><td colspan="2"><b>CENTRO ASISTENCIAL:</b> ${HOSPITAL}</td><td><b>HISTORIA N°:</b> ${val(p.historia)}</td></tr>
-    <tr><td colspan="2"><b>SERVICIO:</b> CIRUGÍA GENERAL</td><td><b>UBICACIÓN:</b> ${val(g('UBICACION'))}</td></tr>
-    <tr><td colspan="3"><b>APELLIDOS Y NOMBRES:</b> ${val(U(p.apellidos) + ', ' + U(p.nombres))}</td></tr>
-    <tr><td><b>CÉDULA DE IDENTIDAD:</b> ${val(p.cedula)}</td><td colspan="2"><b>LUGAR DE NACIMIENTO:</b> ${val(lim(g('LUGAR_NAC')))}</td></tr>
-    <tr><td><b>FECHA DE NACIMIENTO:</b> ${p.fecha_nac ? fmtF(p.fecha_nac) : ''}</td><td><b>EDAD:</b> ${ed !== '' ? ed + ' AÑOS' : ''}</td><td><b>NACIONALIDAD:</b> ${val(lim(g('NACIONALIDAD')))}</td></tr>
-    <tr><td colspan="3"><b>OCUPACIÓN:</b> ${val(lim(g('OCUPACION')))}</td></tr>
-    <tr><td colspan="3"><b>DIRECCIÓN DE HABITACIÓN:</b> ${val(p.direccion)}${p.telefono ? ' · <b>TELÉFONO:</b> ' + val(p.telefono) : ''}</td></tr>
-    <tr><td colspan="3" class="cab"><b>EN CASO DE EMERGENCIA AVISAR A:</b></td></tr>
-    <tr><td colspan="2"><b>APELLIDO Y NOMBRE:</b> ${val(lim(g('EMERG_NOMBRE')))}</td><td><b>PARENTESCO:</b> ${val(lim(g('EMERG_PARENTESCO')))}</td></tr>
-    <tr><td colspan="3"><b>DIRECCIÓN:</b> ${val(lim(g('EMERG_DIR')))}</td></tr>
-    <tr><td colspan="2"><b>FECHA DE INGRESO:</b> ${fmtF(g('FECHA'))}</td><td><b>HORA:</b> ${val(lim(g('HORA')))}</td></tr></table>`;
-  const hoja1 = `<div class="hoja">${cuadro}<div class="banda">PARTE I</div>
-    <div class="linea"><span><span class="lb">FECHA:</span> ${esc(fechaTxt)}</span><span><span class="lb">NOMBRE Y APELLIDO:</span> ${esc(nombre)}${ed !== '' ? ' ' + ed + ' AÑOS' : ''}</span></div>
-    <p><span class="lb">MOTIVO DE CONSULTA</span>: “${esc(lim(g('MOTIVO')) || 'ELECTIVO')}”</p>
-    <p><span class="lb">ENFERMEDAD ACTUAL</span>: ${esc(conPunto(txt(c, 'ENFERMEDAD').replace(/\.$/, '')))}</p>
-    <p class="izq" style="margin-bottom:4px"><span class="lb">DIAGNÓSTICOS DE INGRESO:</span></p>
-    ${dx.map((d, i) => `<p class="izq dx">${i + 1}. ${esc(d.replace(/\.$/, ''))}.</p>`).join('') || '<p>&nbsp;</p>'}
-    <hr><p class="izq" style="margin:0"><span class="lb">FECHA DE EGRESO:</span></p><p class="izq" style="margin:0 0 18px"><span class="lb">INTERVENCIÓN:</span></p><p class="izq"><span class="lb">DIAGNÓSTICOS DE EGRESO:</span></p></div>`;
-  // Parte II
+  const dx = String(g('DX_L') || p.diagnostico || '').split('\n').map(x => lim(x.replace(/^[-•\d.\s]+/, ''))).filter(Boolean).map(d => d.replace(/\.$/, ''));
+  // ---- Parte I: encabezado y cuadro institucional de SurgyDocs C (plantillas del Hospital Universitario de Coro)
+  const celda = (lab, v, span) => `<td${span > 1 ? ` colspan="${span}"` : ''}><div class="cl">${lab}</div><div class="cv">${esc(v || '')}</div></td>`;
+  const proc = lim(g('ea_procedencia')); const nac = [p.fecha_nac ? fmtF(p.fecha_nac) : '', lim(g('LUGAR_NAC'))].filter(Boolean).join(' · ');
+  const contacto = lim(g('EMERG_DIR'));
+  const cuadro = `<table class="cuadro"><colgroup><col style="width:13.89%"><col style="width:37.96%"><col style="width:25%"><col style="width:23.15%"></colgroup>
+    <tr>${celda('APELLIDOS', U(p.apellidos), 2)}${celda('NOMBRES', U(p.nombres), 2)}</tr>
+    <tr>${celda('EDAD', ed !== '' ? ed + ' AÑOS' : '')}${celda('FECHA Y LUGAR DE NACIMIENTO', nac, 3)}</tr>
+    <tr>${celda('PROCEDENCIA POR ESTADO', proc === 'LA LOCALIDAD' ? '' : proc, 2)}${celda('NACIONALIDAD', lim(g('NACIONALIDAD')))}${celda('CEDULA DE IDENTIDAD', p.cedula)}</tr>
+    <tr>${celda('DIRECCIÓN ACTUAL COMPLETA', U(p.direccion), 3)}${celda('PROFESIÓN', lim(g('OCUPACION')))}</tr>
+    <tr>${celda('AVISAR EN CASO DE EMERGENCIA', lim(g('EMERG_NOMBRE')), 2)}${celda('PARENTESCO', lim(g('EMERG_PARENTESCO')))}${celda('TELÉFONO', lim(g('EMERG_TEL')))}</tr>
+    <tr>${celda('DIRECCIÓN Y TELÉFONO', contacto, 4)}</tr></table>`;
+  const hoja1 = `<div class="hoja">
+    <p class="enc">GOBERNACIÓN DEL ESTADO FALCÓN</p><p class="enc">SECRETARÍA DE SALUD</p><p class="enc">HOSPITAL UNIVERSITARIO DE CORO</p>
+    <p class="tit">HISTORIA CLÍNICA</p><p class="banda p1">PARTE I</p>${cuadro}
+    <div class="linea"><span><span class="lb">FECHA:</span> ${esc((fmtF(g('FECHA')) + '  ' + lim(g('HORA'))).trim())}</span><span><span class="lb">NOMBRE Y APELLIDO:</span> ${esc(nombre)}${ed !== '' ? ' ' + ed + ' AÑOS' : ''}</span></div>
+    <p><span class="lb">MOTIVO DE CONSULTA:</span> “${esc(lim(g('MOTIVO')) || 'ELECTIVO')}”</p>
+    <p class="j"><span class="lb">ENFERMEDAD ACTUAL:</span> ${esc(conPunto(txt(c, 'ENFERMEDAD').replace(/\.$/, '')))}</p>
+    <p><span class="lb">DIAGNÓSTICOS DE INGRESO:</span></p>
+    ${dx.map((d, i) => `<p>${i ? `<b>${i + 1}. ${esc(d)}.</b>` : `1. <b>${esc(d)}</b>.`}</p>`).join('') || '<p>1. </p>'}
+    <p><span class="lb">FECHA DE EGRESO:</span></p><p><span class="lb">INTERVENCIÓN:</span></p><p><span class="lb">DIAGNÓSTICOS DE EGRESO:</span></p></div>`;
+  // ---- Parte II (hoja nueva)
   const fun = [['EF_GENERAL','GENERAL'],['EF_CABEZA','CABEZA'],['EF_OIDOS','OÍDOS'],['EF_OJOS','OJOS'],['EF_NARIZ','NARIZ'],['EF_BOCA','BOCA'],['EF_CARDIO','CARDIOVASCULAR'],
     ['EF_RESP','RESPIRATORIO'],['EF_GI','GASTROINTESTINAL'],['GINE','GINECOLÓGICO'],['EF_GU','GENITOURINARIO'],['EF_OSTEO','OSTEOMUSCULAR'],['EF_NERV','NERVIOSO Y MENTAL']];
-  const hoja2 = `<div class="hoja"><div class="banda">PARTE II</div>
-    ${par('ANTECEDENTES PERSONALES:', txt(c, 'ANT_PERSONALES'), 12)}${par('ANTECEDENTES FAMILIARES:', txt(c, 'ANT_FAMILIARES'), 12)}${par('HÁBITOS PSICOBIOLÓGICOS:', txt(c, 'HABITOS'), 12)}
-    <div class="subt">EXAMEN FUNCIONAL</div>
-    ${fun.map(([k, n]) => par(n + ':', k === 'GINE' ? (c.fem ? txt(c, 'EF_GINE') : '') : lim(g(k)) || (k === 'EF_OIDOS' ? 'NIEGA TINNITUS, HIPOACUSIA.' : ''), 3)).join('')}</div>`;
-  // Parte III
+  const hoja2 = `<div class="hoja"><p class="banda">PARTE II</p>
+    ${par('ANTECEDENTES PERSONALES:', txt(c, 'ANT_PERSONALES'))}${par('ANTECEDENTES FAMILIARES:', txt(c, 'ANT_FAMILIARES'))}${par('HÁBITOS PSICOBIOLÓGICOS:', txt(c, 'HABITOS'))}
+    <p class="subt">EXAMEN FUNCIONAL</p>
+    ${fun.map(([k, n]) => par(n + ':', k === 'GINE' ? (c.fem ? txt(c, 'EF_GINE') : '') : lim(g(k)) || (k === 'EF_OIDOS' ? 'NIEGA TINNITUS, HIPOACUSIA.' : ''))).join('')}</div>`;
+  // ---- Parte III (hoja nueva): signos como en SurgyDocs C (etiquetas en negrita y subrayadas; peso, talla e IMC en un segundo renglón)
+  const et = (l, v) => `<span class="lb">${l}</span> ${esc(v)}`;
   const sv = [];
-  if (lim(g('FC'))) sv.push(`FC: ${lim(g('FC'))} LPM`); if (lim(g('FR'))) sv.push(`FR: ${lim(g('FR'))} RPM`); if (lim(g('TA'))) sv.push(`TA: ${lim(g('TA'))}MMHG`);
-  if (lim(g('SATO2'))) sv.push(`SATO2: ${lim(g('SATO2'))}% A/A`); if (c.dm && lim(g('GLICEMIA'))) sv.push(`GLICEMIA: ${numES(lim(g('GLICEMIA')))} MG/DL`);
+  if (lim(g('FC'))) sv.push(et('FC:', lim(g('FC')) + ' LPM')); if (lim(g('FR'))) sv.push(et('FR:', lim(g('FR')) + ' RPM')); if (lim(g('TA'))) sv.push(et('TA:', lim(g('TA')) + ' MMHG'));
+  if (lim(g('SATO2'))) sv.push(et('SATO2:', lim(g('SATO2')) + '% A/A')); if (c.dm && lim(g('GLICEMIA'))) sv.push(et('GLICEMIA:', numES(lim(g('GLICEMIA'))) + ' MG/DL'));
   const peso = parseFloat(String(g('PESO')).replace(',', '.')); let talla = parseFloat(String(g('TALLA')).replace(',', '.')); if (talla > 3) talla /= 100;
-  const an = []; if (peso > 0) an.push(`PESO: ${numES(peso)} KG`); if (talla > 0) an.push(`TALLA: ${numES(talla.toFixed(2))} MTS`);
-  if (peso > 0 && talla > 0) an.push(`IMC: ${numES((peso / (talla * talla)).toFixed(1))} KG/M2`);
+  const an = []; if (peso > 0) an.push(et('PESO:', numES(peso) + ' KG')); if (talla > 0) an.push(et('TALLA:', numES(talla.toFixed(2)) + ' M'));
+  if (peso > 0 && talla > 0) an.push(et('IMC:', numES((peso / (talla * talla)).toFixed(1)) + ' KG/M²'));
   const reg = c.region, rt = lim(g('EX_REGION'));
+  // mismo orden que la plantilla: … CUELLO, GANGLIOS, MAMA, TÓRAX, ABDOMEN, GENITALES, región (inguinal…), TACTO RECTAL, TACTO VAGINAL, ESPECULOSCOPIA, EXTREMIDADES, NEUROLÓGICO
   const orden = [['PF_PIEL','PIEL'],['PF_CABEZA','CABEZA'],['PF_OJOS','OJOS'],['PF_OIDOS','OÍDOS'],['PF_NARIZ','NARIZ'],['PF_BOCA','BOCA'],['PF_CUELLO','CUELLO'],
-    ['PF_GANGLIOS','GANGLIOS LINFÁTICOS'],['PF_TORAX','TÓRAX'],['PF_ABDOMEN','ABDOMEN'],['EX_REGION',''],['PF_EXT','EXTREMIDADES'],['PF_NEURO','NEUROLÓGICO']];
+    ['PF_GANGLIOS','GANGLIOS LINFÁTICOS'],['PF_MAMAS','MAMA'],['PF_TORAX','TÓRAX'],['PF_ABDOMEN','ABDOMEN'],['PF_GENITALES','GENITALES'],['EX_REGION',''],['PF_EXT','EXTREMIDADES'],['PF_NEURO','NEUROLÓGICO']];
   const regs = [];
   orden.forEach(([k, n]) => {
     if (n === 'EXTREMIDADES'){
@@ -1752,8 +1773,8 @@ function docHist(p, h){
     else if (n === reg && rt) regs.push([n, rt]);
     else { const t = lim(g(k)) || EXAMEN_BASE[k] || ''; if (t) regs.push([n, t]); }
   });
-  const hoja3 = `<div class="hoja"><div class="banda">PARTE III</div><div class="subt" style="margin-top:0">EXAMEN FÍSICO</div>
-    ${sv.length ? `<p class="cen">${esc(sv.join(' ; '))}</p>` : ''}${an.length ? `<p class="cen">${esc(an.join(' ; '))}.</p>` : ''}<p>&nbsp;</p>
+  const hoja3 = `<div class="hoja"><p class="banda">PARTE III</p><p class="subt">EXAMEN FÍSICO</p>
+    ${sv.length || an.length ? `<p class="cen">${sv.join(' ; ')}${an.length ? (sv.length ? '<br>' : '') + an.join(' ; ') : ''}</p>` : ''}
     ${regs.map(([n, t]) => par(n + ':', t)).join('')}</div>`;
   return hoja1 + hoja2 + hoja3;
 }
