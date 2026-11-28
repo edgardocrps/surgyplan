@@ -395,7 +395,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '2.2';
+const VERSION = '2.3';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -423,6 +423,10 @@ const DIAS = ['DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBAD
 function diaSemana(iso){ const [y,m,d] = iso.split('-').map(Number); return DIAS[new Date(y, m-1, d).getDay()]; }
 function diasHasta(iso){ if (!iso) return null; const [y,m,d] = iso.slice(0,10).split('-').map(Number); const t = new Date(); t.setHours(0,0,0,0); return Math.round((new Date(y, m-1, d) - t) / 864e5); }
 function relDia(iso){ const n = diasHasta(iso); if (n == null) return ''; if (n === 0) return 'HOY'; if (n === 1) return 'MAÑANA'; if (n === -1) return 'AYER'; return n > 0 ? `EN ${n} DÍAS` : `HACE ${-n} DÍAS`; }
+/* Edad: se calcula con la fecha de nacimiento; si no hay, se usa la edad escrita a mano */
+const edadP = p => p && p.fecha_nac ? edad(p.fecha_nac) : (p && p.edad != null && p.edad !== '' ? p.edad : '');
+/* Antigüedad: fecha en que se vio por primera vez en la consulta (si no, cuando se registró) */
+const fechaVisto = p => String(p.fecha_consulta || p.created_at || '').slice(0, 10);
 function edad(fn){ if (!fn) return ''; const [y,m,d] = fn.split('-').map(Number); const t = new Date(); let e = t.getFullYear() - y; if (t.getMonth()+1 < m || (t.getMonth()+1 === m && t.getDate() < d)) e--; return e >= 0 && e < 130 ? e : ''; }
 function hace(ts){
   if (!ts) return ''; const s = (Date.now() - new Date(ts).getTime()) / 1000;
@@ -515,7 +519,7 @@ function patologiaDe(p){
   const t = norm((p.procedimiento || '') + ' ' + (p.plan || '') + ' ' + (p.diagnostico || ''));
   const f = PATOLOGIAS.find(x => x[1] && x[1].test(t)); return f ? f[0] : 'OTRA';
 }
-const VALORACIONES = ['CARDIOVASCULAR PREOPERATORIA','NEUMONOLOGÍA','NEUROLOGÍA','CIRUGÍA CARDIOVASCULAR','UROLOGÍA','ORL','ENDOCRINOLOGÍA','NEUROCIRUGÍA'];
+const VALORACIONES = ['CARDIOVASCULAR PREOPERATORIA','CARDIOLOGÍA','NEUMONOLOGÍA','NEUROLOGÍA','CIRUGÍA CARDIOVASCULAR','UROLOGÍA','ORL','ENDOCRINOLOGÍA','NEUROCIRUGÍA'];
 const LABS = [
   ['BÁSICOS', '', ['HEMATOLOGÍA COMPLETA','GLICEMIA','UREA','CREATININA','HIV','VDRL','TP','TPT','UROANÁLISIS']],
   ['PATOLOGÍA BILIAR', 'PATOLOGÍA BILIAR', ['TGO','TGP','BILIRRUBINA TOTAL, DIRECTA E INDIRECTA','FOSFATASA ALCALINA','GGT','AMILASA','LIPASA']],
@@ -523,18 +527,14 @@ const LABS = [
   ['PATOLOGÍA TIROIDEA', 'PATOLOGÍA TIROIDEA', ['T3','T4','TSH']],
 ];
 const IMAGENES = ['ECOSONOGRAMA DE PIEL Y PARTES BLANDAS','ECOSONOGRAMA ABDOMINAL','ECOSONOGRAMA TIROIDEO','TOMOGRAFÍA','RX DE TÓRAX'];
-const MATERIALES = ['MALLA','ENGRAPADORA CIRCULAR','ENGRAPADORA LINEAL','INSUMOS DE LAPAROSCOPIA'];
+const MATERIALES = ['MATERIALES','MALLA','ENGRAPADORA CIRCULAR','ENGRAPADORA LINEAL','INSUMOS DE LAPAROSCOPIA'];
+const OTROS_PEND = ['DONANTES DE SANGRE'];
 const DEF_IMG = { 'PATOLOGÍA BILIAR':['ECOSONOGRAMA ABDOMINAL'], 'PATOLOGÍA TIROIDEA':['ECOSONOGRAMA TIROIDEO'], 'LIPOMAS Y PARTES BLANDAS':['ECOSONOGRAMA DE PIEL Y PARTES BLANDAS'], 'EVENTRACIÓN':['TOMOGRAFÍA'] };
 const DEF_MAT = { 'HERNIA INGUINAL':['MALLA'], 'HERNIA UMBILICAL':['MALLA'], 'HERNIA EPIGÁSTRICA':['MALLA'], 'EVENTRACIÓN':['MALLA'], 'RESTITUCIÓN DEL TRÁNSITO':['ENGRAPADORA CIRCULAR'] };
 const ORDEN_T = ['valoracion','laboratorio','imagen','material','otro'];
 const TIPOS_PL = { valoracion:'VALORACIONES', laboratorio:'LABORATORIOS', imagen:'ESTUDIOS DE IMAGEN', material:'MATERIALES', otro:'OTROS' };
-function porDefecto(pat){
-  const s = new Set();
-  LABS.forEach(([, k, items]) => { if (!k || k === pat) items.forEach(i => s.add('laboratorio|' + i)); });
-  (DEF_IMG[pat] || []).forEach(i => s.add('imagen|' + i));
-  (DEF_MAT[pat] || []).forEach(i => s.add('material|' + i));
-  return s;
-}
+/* v2.3: no se marca nada solo; el residente elige lo que le falta al paciente */
+function porDefecto(pat){ return new Set(); }
 function checklistHTML(pat, marc, ya){
   const it = (t, d) => { const k = t + '|' + d; const ex = ya && ya.has(d);
     return `<label class="ckl ${ex ? 'ya' : ''}"><input type="checkbox" data-k="${esc(k)}" ${ex || marc.has(k) ? 'checked' : ''} ${ex ? 'disabled' : ''}><span>${esc(d)}${ex ? ' <i>(YA ESTÁ)</i>' : ''}</span></label>`; };
@@ -548,7 +548,7 @@ function checklistHTML(pat, marc, ya){
     <details ${abrir ? 'open' : ''}><summary>OTROS: ${labsOtros.map(x => x[0]).join(' · ')}</summary>${labsOtros.map(sub).join('')}</details>${otro('laboratorio', 'OTRO LABORATORIO…')}</div>
   <div class="ckg"><div class="ckh t-imagen">ESTUDIOS DE IMAGEN</div><div class="ckgrid">${IMAGENES.map(d => it('imagen', d)).join('')}</div>${otro('imagen', 'OTRO ESTUDIO (EJ. TOMOGRAFÍA DE ABDOMEN)…')}</div>
   <div class="ckg"><div class="ckh t-material">MATERIALES <span>MARCA LOS QUE NECESITA CONSEGUIR</span></div><div class="ckgrid">${MATERIALES.map(d => it('material', d)).join('')}</div>${otro('material', 'OTRO MATERIAL…')}</div>
-  <div class="ckg"><div class="ckh t-otro">OTRO PENDIENTE</div>${otro('otro', 'EJ. CUMPLIR TRATAMIENTO DE ITU')}</div>`;
+  <div class="ckg"><div class="ckh t-otro">OTROS PENDIENTES</div><div class="ckgrid">${OTROS_PEND.map(d => it('otro', d)).join('')}</div>${otro('otro', 'EJ. CUMPLIR TRATAMIENTO DE ITU')}</div>`;
 }
 function marcadosDe(root){ const s = new Set(); root.querySelectorAll('input[type=checkbox][data-k]:checked:not(:disabled)').forEach(c => s.add(c.dataset.k)); return s; }
 function leerChecklist(root){
@@ -1049,12 +1049,14 @@ function filtrados(){
     const qd = q.replace(/\D/g, '');
     l = l.filter(p => norm([p.nombres, p.apellidos, p.cedula, p.historia, p.diagnostico, p.procedimiento].join(' ')).includes(q) || (qd.length >= 4 && String(p.cedula || '').replace(/\D/g, '').includes(qd)));
   }
-  if (S.filtro === 'programado' || S.filtro === 'apto') l.sort((a, b) => (a.fecha_tentativa || '9999') < (b.fecha_tentativa || '9999') ? -1 : 1);
+  // del más antiguo al más nuevo según cuándo se vio en consulta; los programados, por fecha de cirugía
+  if (S.filtro === 'programado') l.sort((a, b) => (a.fecha_tentativa || '9999') < (b.fecha_tentativa || '9999') ? -1 : 1);
+  else l.sort((a, b) => fechaVisto(a) < fechaVisto(b) ? -1 : fechaVisto(a) > fechaVisto(b) ? 1 : 0);
   return l;
 }
 function card(p){
   const e = ESTADOS[p.estado] || ESTADOS.preparacion; const ab = S.abMap[p.id] || [];
-  const ed = edad(p.fecha_nac);
+  const ed = edadP(p);
   const pills = [];
   if (ab.length){
     ORDEN_T.forEach(t => { const xs = ab.filter(x => x.tipo === t); if (!xs.length) return;
@@ -1065,6 +1067,7 @@ function card(p){
     if (nv) pills.push(`<span class="pill pl-venc">⏰ ${nv} VENCIDO${nv > 1 ? 'S' : ''}</span>`); if (np) pills.push(`<span class="pill pl-xven">⏰ ${np} POR VENCER</span>`); }
   const mi = n => `<svg viewBox="0 0 24 24"><path d="${IC[n]}"/></svg>`;
   const f = [];
+  if (fechaVisto(p)) f.push(`${mi('history')}1RA CONSULTA <b>${fmtF(fechaVisto(p))}</b>`);
   if (p.estado === 'operado') f.push(`${mi('check')}OPERADO <b>${p.fecha_tentativa ? fmtF(p.fecha_tentativa) : '—'}</b>`);
   else if (p.fecha_tentativa) f.push(`${mi('event')}CX <b>${fmtCorta(p.fecha_tentativa)}</b>`);
   if (p.proxima_cita && ACTIVOS.includes(p.estado)) { const n = diasHasta(p.proxima_cita); f.push(`${mi('history')}CITA <b style="${n < 0 ? 'color:var(--bad)' : ''}">${fmtCorta(p.proxima_cita)}${n < 0 ? ' · VENCIDA' : ''}</b>`); }
@@ -1119,7 +1122,7 @@ function vPaciente(){
   const p = d.p; if (!p) return '<div class="empty">ESTE PACIENTE YA NO EXISTE.</div>';
   const e = ESTADOS[p.estado] || ESTADOS.preparacion;
   const ab = d.pend.filter(x => x.estado === 'pendiente'), ok = d.pend.filter(x => x.estado === 'listo');
-  const ed = edad(p.fecha_nac);
+  const ed = edadP(p);
   let alerta = '';
   if (p.estado === 'preparacion' && !ab.length && d.pend.length) alerta = `<div class="alert ok"><span class="grow">TODOS LOS PENDIENTES ESTÁN LISTOS</span><button class="mini" data-act="marcarApto">MARCAR COMPLETO</button></div>`;
   else if (p.estado === 'preparacion' && !d.pend.length) alerta = `<div class="alert prep"><span class="grow">SIN PENDIENTES REGISTRADOS</span><button class="mini" data-act="addPend">AGREGAR</button></div>`;
@@ -1189,7 +1192,8 @@ function vPaciente(){
     <h2>DATOS PERSONALES</h2>
     <dl class="kv">
       <dt>TELÉFONO</dt><dd>${esc(tels.join(' / ') || '—')}</dd>
-      <dt>NACIMIENTO</dt><dd>${p.fecha_nac ? fmtF(p.fecha_nac) : '—'}</dd>
+      <dt>1RA CONSULTA</dt><dd>${fechaVisto(p) ? fmtF(fechaVisto(p)) : '—'}</dd>
+      <dt>NACIMIENTO</dt><dd>${p.fecha_nac ? fmtF(p.fecha_nac) : '—'}${edadP(p) !== '' ? ' · ' + edadP(p) + ' AÑOS' : ''}</dd>
       <dt>DIRECCIÓN</dt><dd>${esc(p.direccion || '—')}</dd>
       <dt>RESIDENTE</dt><dd>${esc(nombrePerfil(p.residente_id))}</dd>
       ${p.observaciones ? `<dt>OBSERV.</dt><dd>${esc(p.observaciones)}</dd>` : ''}
@@ -1220,8 +1224,10 @@ function vForm(){
         <input class="i" id="f-cedula" value="${esc(puntos(String(p.cedula || '').replace(/\D/g, '')))}" placeholder="12.345.678" inputmode="numeric" pattern="[0-9]*" data-mask="ced" autocomplete="off"></div></div>
       <div style="flex:0 0 38%"><label class="f">N° HISTORIA</label><input class="i" id="f-historia" value="${val('historia')}" placeholder="00-00-00" inputmode="numeric" pattern="[0-9]*" data-mask="hc" autocomplete="off"></div></div>
     <div id="dupAviso"></div>
+    <label class="f">FECHA EN QUE SE VIO POR PRIMERA VEZ EN LA CONSULTA</label><input class="i" id="f-fecha_consulta" value="${fmtF(p.fecha_consulta || (p.created_at ? String(p.created_at).slice(0, 10) : hoyISO()))}" placeholder="DD/MM/AAAA" inputmode="numeric" pattern="[0-9]*" data-mask="fecha" autocomplete="off">
     <div class="row"><div><label class="f">FECHA DE NACIMIENTO</label><input class="i" id="f-fecha_nac" value="${p.fecha_nac ? fmtF(p.fecha_nac) : ''}" placeholder="DD/MM/AAAA" inputmode="numeric" pattern="[0-9]*" data-mask="fecha" autocomplete="off"></div>
-      <div><label class="f">SEXO</label><select class="i" id="f-sexo"><option value="">—</option><option value="F" ${p.sexo === 'F' ? 'selected' : ''}>FEMENINO</option><option value="M" ${p.sexo === 'M' ? 'selected' : ''}>MASCULINO</option></select></div></div>
+      <div style="flex:0 0 26%"><label class="f">EDAD</label><input class="i" id="f-edad" value="${esc(String(edadP(p)))}" placeholder="AÑOS" inputmode="numeric" pattern="[0-9]*" autocomplete="off" ${p.fecha_nac ? 'disabled' : ''}></div></div>
+    <div class="row"><div><label class="f">SEXO</label><select class="i" id="f-sexo"><option value="">—</option><option value="F" ${p.sexo === 'F' ? 'selected' : ''}>FEMENINO</option><option value="M" ${p.sexo === 'M' ? 'selected' : ''}>MASCULINO</option></select></div></div>
     <div class="row"><div><label class="f">TELÉFONO (WHATSAPP)</label><input class="i" type="tel" id="f-telefono" value="${val('telefono')}" placeholder="0414-1234567"></div>
       <div><label class="f">OTRO TELÉFONO</label><input class="i" type="tel" id="f-telefono2" value="${val('telefono2')}"></div></div>
     <label class="f">DIRECCIÓN</label><input class="i" id="f-direccion" value="${val('direccion')}">
@@ -1245,7 +1251,7 @@ function vForm(){
   </div>
   ${v.id ? '' : `<div class="card sec">
     <h2>¿QUÉ LE FALTA AL PACIENTE?</h2>
-    <div class="small muted" style="margin-bottom:10px">MARCA LO QUE DEBE TRAER. LOS LABORATORIOS BÁSICOS Y LOS DE SU PATOLOGÍA YA VIENEN MARCADOS.</div>
+    <div class="small muted" style="margin-bottom:10px">MARCA SOLO LO QUE LE FALTA. NADA VIENE MARCADO; LOS LABORATORIOS DE SU PATOLOGÍA APARECEN PRIMERO.</div>
     <div id="ckl"></div>
   </div>`}
   <button class="btn mt" data-act="guardarForm">${icon('check')}GUARDAR</button>`;
@@ -1260,6 +1266,15 @@ function initForm(){
   pintarEF();
   ['f-peso','f-talla'].forEach(id => $('#' + id).addEventListener('input', pintarImc)); pintarImc();
   const ce = $('#f-cedula'); if (ce) ce.addEventListener('input', chequearDup);
+  // Con fecha de nacimiento la edad se calcula sola; sin ella, se puede escribir a mano
+  const fn = $('#f-fecha_nac'), fe = $('#f-edad');
+  if (fn && fe) fn.addEventListener('input', () => {
+    aplicarMascara(fn);
+    const iso = fechaISO(fn.value);
+    if (iso){ fe.value = edad(iso); fe.disabled = true; }
+    else if (!fn.value.trim()){ fe.disabled = false; }
+    else fe.disabled = true;
+  });
 }
 /* Máscaras de escritura: cédula (solo números), N° de historia xx-xx-xx y fechas dd/mm/aaaa */
 function aplicarMascara(el){
@@ -1464,7 +1479,7 @@ function histDe(p){
 
 const GEN = {
   ENFERMEDAD(c){
-    const g = c.g, ed = edad(c.p.fecha_nac);
+    const g = c.g, ed = edadP(c.p);
     let s = `SE TRATA DE PACIENTE ${c.fem ? 'FEMENINA' : 'MASCULINO'} DE ${ed !== '' ? ed : '___'} AÑOS DE EDAD, NATURAL Y PROCEDENTE DE ${lim(g('ea_procedencia')) || 'LA LOCALIDAD'}`;
     const t = lim(g('ea_tiempo')); s += ', QUIEN REFIERE INICIO DE ENFERMEDAD ACTUAL' + (t ? ` HACE ${t} APROXIMADAMENTE` : '');
     const cu = lim(g('ea_cuadro')); if (cu) s += ` CARACTERIZADO POR ${cu}`;
@@ -1510,7 +1525,7 @@ const GEN = {
   HABITOS(c){
     const g = c.g, pos = [], neg = [];
     if (g('hb_tab') === 'SÍ'){
-      const ini = parseInt(g('hb_tab_ini'), 10), cig = parseFloat(String(g('hb_tab_cig')).replace(',', '.')), ed = edad(c.p.fecha_nac);
+      const ini = parseInt(g('hb_tab_ini'), 10), cig = parseFloat(String(g('hb_tab_cig')).replace(',', '.')), ed = edadP(c.p);
       const susp = g('hb_tab_estado') === 'SUSPENDIDO', hasta = parseInt(g('hb_tab_susp'), 10), fin = susp ? hasta : (ed === '' ? NaN : ed);
       const anos = ini >= 0 && fin >= ini ? fin - ini : NaN;
       let s = 'HÁBITO TABÁQUICO'; if (ini >= 0) s += ` DESDE LOS ${ini} AÑOS`;
@@ -1719,7 +1734,7 @@ async function guardarHist(){
 
 /* ---------- documento ---------- */
 function docHist(p, h){
-  const c = ctxH(p, h), g = c.g, ed = edad(p.fecha_nac);
+  const c = ctxH(p, h), g = c.g, ed = edadP(p);
   // Párrafo "ETIQUETA: texto" como en la plantilla (etiqueta en negrita y subrayada, texto justificado)
   const par = (etq, t) => t ? `<p class="j"><span class="lb">${etq}</span> ${esc(conPunto(t))}</p>` : '';
   const nombre = `${U(p.nombres)} ${U(p.apellidos)}`.trim();
@@ -2074,6 +2089,9 @@ const ACT = {
     o.patologia = valor('f-patologia') || patologiaDe(o);
     const cd = String(o.cedula || '').replace(/\D/g, ''); o.cedula = cd ? (valor('f-ced_tipo') || 'V') + '-' + puntos(cd) : '';
     if (o.fecha_nac){ const fn = fechaISO(o.fecha_nac); if (!fn) return toast('FECHA DE NACIMIENTO INVÁLIDA (DD/MM/AAAA)'); o.fecha_nac = fn; }
+    const ea = parseInt(valor('f-edad'), 10); o.edad = !o.fecha_nac && ea >= 0 && ea < 120 ? ea : null;
+    const fc = valor('f-fecha_consulta').trim(); o.fecha_consulta = fc ? fechaISO(fc) : hoyISO();
+    if (!o.fecha_consulta) return toast('FECHA DE PRIMERA CONSULTA INVÁLIDA (DD/MM/AAAA)');
     const ced = String(o.cedula || '').replace(/\D/g, '');
     const dup = ced.length >= 5 && S.pacientes.find(p => p.id !== v.id && String(p.cedula || '').replace(/\D/g, '') === ced);
     if (dup) return toast('YA EXISTE UN PACIENTE CON ESA CÉDULA');
@@ -2414,8 +2432,19 @@ document.addEventListener('change', e => {
   if (e.target.id === 'fileIn') subir([...e.target.files]);
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && (e.target.id === 'a-pw')) ACT[S.authTab === 'reg' ? 'registrar' : 'ingresar']();
+  if (e.key === 'Enter' && (e.target.id === 'a-pw')) return ACT[S.authTab === 'reg' ? 'registrar' : 'ingresar']();
+  // Enter en una casilla de una sola línea: pasa a la siguiente casilla
+  const t = e.target;
+  if (e.key === 'Enter' && t.tagName === 'INPUT' && !/^(checkbox|radio|hidden|file)$/.test(t.type) && t.id !== 'q'){
+    const cont = t.closest('.sheet, .wrap, .login, .dlg'); if (!cont) return;
+    const els = [...cont.querySelectorAll('input, select, textarea')].filter(x => !x.disabled && !/^(checkbox|radio|hidden|file)$/.test(x.type) && x.offsetParent !== null);
+    const i = els.indexOf(t);
+    e.preventDefault();
+    if (i >= 0 && els[i + 1]){ els[i + 1].focus(); try{ if (els[i + 1].select && els[i + 1].tagName === 'INPUT') els[i + 1].select(); }catch(err){} }
+    else t.blur();
+  }
 });
+document.addEventListener('focusin', e => { const t = e.target; if (t.tagName === 'INPUT' && !t.hasAttribute('enterkeyhint') && t.id !== 'q' && t.id !== 'a-pw') t.setAttribute('enterkeyhint', 'next'); });
 window.__androidBack = () => {
   if ($('#viewer').classList.contains('open')){ cerrarVisor(); return true; }
   if ($('#dlg-root').classList.contains('open')){ closeAsk(null); return true; }
