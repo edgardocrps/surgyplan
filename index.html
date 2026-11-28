@@ -257,6 +257,9 @@ details summary{font-size:12px;font-weight:700;color:var(--accent);margin-top:10
 .hoja table.cuadro td{border:.75pt solid #000;vertical-align:top;padding:1pt .075in 2pt;height:.444in;overflow:hidden}
 .hoja .cl{font-size:7.5pt;font-weight:700;line-height:1.25}
 .hoja .cv{font-size:10.5pt;line-height:1.2;margin-top:2pt}
+.hoja table.hdr{width:100%;border-collapse:collapse;font-size:8.5pt;line-height:1.15;margin:0 0 10pt}
+.hoja table.hdr td{padding:0;vertical-align:top}
+.hoja table.hdr td.r{text-align:right}
 @media print{
   @page{size:letter;margin:.5in}
   html,body{background:#fff !important}
@@ -395,7 +398,7 @@ const CONFIG = {
   CODIGO_PAIS: '58',         // Venezuela
   NOMBRE_CONSULTA: 'la consulta de Cirugía General',
 };
-const VERSION = '2.3';
+const VERSION = '2.4';
 
 /* ---------------- utilidades ---------------- */
 const LS = {
@@ -1595,12 +1598,9 @@ const opt = (k, t, o, vis) => ({ k, t, ty:'opt', o, vis });
 const fld = (k, t, ty, extra) => Object.assign({ k, t, ty:ty || 'text' }, extra || {});
 const siK = k => c => c.g(k) === "SÍ";
 const HSEC = [
-  { id:'ficha', t:'PARTE I · CUADRO INSTITUCIONAL (HOSPITAL UNIVERSITARIO DE CORO)', f:[
-    fld('FECHA', 'FECHA', 'date'), fld('HORA', 'HORA', 'text', { ph:'EJ: 8:00AM' }),
-    fld('LUGAR_NAC', 'LUGAR DE NACIMIENTO'), fld('ea_procedencia', 'PROCEDENCIA (NATURAL Y PROCEDENTE DE)', 'text', { ph:'EJ: FALCÓN' }),
-    fld('NACIONALIDAD', 'NACIONALIDAD'), fld('OCUPACION', 'PROFESIÓN / OCUPACIÓN'),
-    fld('EMERG_NOMBRE', 'AVISAR EN CASO DE EMERGENCIA (APELLIDO Y NOMBRE)'), fld('EMERG_PARENTESCO', 'PARENTESCO'),
-    fld('EMERG_TEL', 'TELÉFONO DEL CONTACTO', 'tel'), fld('EMERG_DIR', 'DIRECCIÓN Y TELÉFONO DEL CONTACTO') ]},
+  { id:'ficha', t:'PARTE I · DATOS DEL PACIENTE PARA LA HISTORIA', f:[
+    fld('ea_procedencia', 'NATURAL Y PROCEDENTE DE (VA EN LA ENFERMEDAD ACTUAL)', 'text', { ph:'EJ: CORO, ESTADO FALCÓN' }),
+    fld('OCUPACION', 'OCUPACIÓN (VA EN LOS HÁBITOS PSICOBIOLÓGICOS)') ]},
   { id:'ea', t:'PARTE I · MOTIVO DE CONSULTA Y ENFERMEDAD ACTUAL', f:[
     fld('MOTIVO', 'MOTIVO DE CONSULTA'),
     opt('el_lado', 'LADO DE LA HERNIA', ['DERECHA','IZQUIERDA','BILATERAL'], c => c.pat === 'HERNIA INGUINAL'),
@@ -1708,7 +1708,7 @@ function campoH(f, c){
 function vHist(){
   const st = S.hist; if (!st || st.id !== view().id) return '<div class="empty">CARGANDO…</div>';
   const c = ctxH(st.p, st.h);
-  return `<div class="card sec"><div class="small muted">FORMATO DE HISTORIA DEL ${HOSPITAL} (PARTES I, II Y III). TODO LO QUE DEJES SIN TOCAR SALE COMO NORMAL; LOS DATOS DE LA FICHA SE TOMAN SOLOS.</div>
+  return `<div class="card sec"><div class="small muted">FORMATO DE HISTORIA DEL ${HOSPITAL} (PARTES I, II Y III). TODO LO QUE DEJES SIN TOCAR SALE COMO NORMAL. EL CUADRO INSTITUCIONAL DE LA PARTE I SALE EN BLANCO: LO LLENA EL SERVICIO DE HISTORIAS MÉDICAS.</div>
     <div class="acts"><button class="btn" data-act="guardarHist">${icon('check')}GUARDAR</button><button class="btn sec2" data-act="verDoc">${icon('open')}VER / IMPRIMIR</button></div></div>
     ${HSEC.filter(s => !s.vis || s.vis(c)).map(s => { const ab = st.open[s.id];
       return `<div class="card sec"><button class="hsec" data-act="hsec" data-id="${s.id}"><span>${s.t}</span><b>${ab ? '−' : '+'}</b></button>${ab ? s.f.map(f => campoH(f, c)).join('') : ''}</div>`; }).join('')}
@@ -1739,21 +1739,23 @@ function docHist(p, h){
   const par = (etq, t) => t ? `<p class="j"><span class="lb">${etq}</span> ${esc(conPunto(t))}</p>` : '';
   const nombre = `${U(p.nombres)} ${U(p.apellidos)}`.trim();
   const dx = String(g('DX_L') || p.diagnostico || '').split('\n').map(x => lim(x.replace(/^[-•\d.\s]+/, ''))).filter(Boolean).map(d => d.replace(/\.$/, ''));
-  // ---- Parte I: encabezado y cuadro institucional de SurgyDocs C (plantillas del Hospital Universitario de Coro)
-  const celda = (lab, v, span) => `<td${span > 1 ? ` colspan="${span}"` : ''}><div class="cl">${lab}</div><div class="cv">${esc(v || '')}</div></td>`;
-  const proc = lim(g('ea_procedencia')); const nac = [p.fecha_nac ? fmtF(p.fecha_nac) : '', lim(g('LUGAR_NAC'))].filter(Boolean).join(' · ');
-  const contacto = lim(g('EMERG_DIR'));
+  // ---- Parte I: encabezado y cuadro institucional de SurgyDocs C, EN BLANCO (lo llena el servicio de Historias Médicas)
+  const celda = (lab, span) => `<td${span > 1 ? ` colspan="${span}"` : ''}><div class="cl">${lab}</div></td>`;
   const cuadro = `<table class="cuadro"><colgroup><col style="width:13.89%"><col style="width:37.96%"><col style="width:25%"><col style="width:23.15%"></colgroup>
-    <tr>${celda('APELLIDOS', U(p.apellidos), 2)}${celda('NOMBRES', U(p.nombres), 2)}</tr>
-    <tr>${celda('EDAD', ed !== '' ? ed + ' AÑOS' : '')}${celda('FECHA Y LUGAR DE NACIMIENTO', nac, 3)}</tr>
-    <tr>${celda('PROCEDENCIA POR ESTADO', proc === 'LA LOCALIDAD' ? '' : proc, 2)}${celda('NACIONALIDAD', lim(g('NACIONALIDAD')))}${celda('CEDULA DE IDENTIDAD', p.cedula)}</tr>
-    <tr>${celda('DIRECCIÓN ACTUAL COMPLETA', U(p.direccion), 3)}${celda('PROFESIÓN', lim(g('OCUPACION')))}</tr>
-    <tr>${celda('AVISAR EN CASO DE EMERGENCIA', lim(g('EMERG_NOMBRE')), 2)}${celda('PARENTESCO', lim(g('EMERG_PARENTESCO')))}${celda('TELÉFONO', lim(g('EMERG_TEL')))}</tr>
-    <tr>${celda('DIRECCIÓN Y TELÉFONO', contacto, 4)}</tr></table>`;
+    <tr>${celda('APELLIDOS', 2)}${celda('NOMBRES', 2)}</tr>
+    <tr>${celda('EDAD')}${celda('FECHA Y LUGAR DE NACIMIENTO', 3)}</tr>
+    <tr>${celda('PROCEDENCIA POR ESTADO', 2)}${celda('NACIONALIDAD')}${celda('CEDULA DE IDENTIDAD')}</tr>
+    <tr>${celda('DIRECCIÓN ACTUAL COMPLETA', 3)}${celda('PROFESIÓN')}</tr>
+    <tr>${celda('AVISAR EN CASO DE EMERGENCIA', 2)}${celda('PARENTESCO')}${celda('TELÉFONO')}</tr>
+    <tr>${celda('DIRECCIÓN Y TELÉFONO', 4)}</tr></table>`;
+  // Encabezado de las hojas siguientes, como en SurgyDocs C (HUAVG a la izquierda; paciente a la derecha), sin fecha ni hora
+  const encab = `<table class="hdr"><tr><td>HUAVG</td><td class="r">${esc(nombre)}</td></tr>
+    <tr><td></td><td class="r">${p.cedula ? 'C.I. ' + esc(p.cedula) : ''}</td></tr>
+    <tr><td></td><td class="r">${ed !== '' ? ed + ' AÑOS' : ''}${p.historia ? `${ed !== '' ? '&nbsp; ' : ''}NH: ${esc(p.historia)}` : ''}</td></tr></table>`;
   const hoja1 = `<div class="hoja">
     <p class="enc">GOBERNACIÓN DEL ESTADO FALCÓN</p><p class="enc">SECRETARÍA DE SALUD</p><p class="enc">HOSPITAL UNIVERSITARIO DE CORO</p>
     <p class="tit">HISTORIA CLÍNICA</p><p class="banda p1">PARTE I</p>${cuadro}
-    <div class="linea"><span><span class="lb">FECHA:</span> ${esc((fmtF(g('FECHA')) + '  ' + lim(g('HORA'))).trim())}</span><span><span class="lb">NOMBRE Y APELLIDO:</span> ${esc(nombre)}${ed !== '' ? ' ' + ed + ' AÑOS' : ''}</span></div>
+    <div class="linea" style="justify-content:flex-end"><span><span class="lb">NOMBRE Y APELLIDO:</span> ${esc(nombre)}${ed !== '' ? ' ' + ed + ' AÑOS' : ''}</span></div>
     <p><span class="lb">MOTIVO DE CONSULTA:</span> “${esc(lim(g('MOTIVO')) || 'ELECTIVO')}”</p>
     <p class="j"><span class="lb">ENFERMEDAD ACTUAL:</span> ${esc(conPunto(txt(c, 'ENFERMEDAD').replace(/\.$/, '')))}</p>
     <p><span class="lb">DIAGNÓSTICOS DE INGRESO:</span></p>
@@ -1762,7 +1764,7 @@ function docHist(p, h){
   // ---- Parte II (hoja nueva)
   const fun = [['EF_GENERAL','GENERAL'],['EF_CABEZA','CABEZA'],['EF_OIDOS','OÍDOS'],['EF_OJOS','OJOS'],['EF_NARIZ','NARIZ'],['EF_BOCA','BOCA'],['EF_CARDIO','CARDIOVASCULAR'],
     ['EF_RESP','RESPIRATORIO'],['EF_GI','GASTROINTESTINAL'],['GINE','GINECOLÓGICO'],['EF_GU','GENITOURINARIO'],['EF_OSTEO','OSTEOMUSCULAR'],['EF_NERV','NERVIOSO Y MENTAL']];
-  const hoja2 = `<div class="hoja"><p class="banda">PARTE II</p>
+  const hoja2 = `<div class="hoja">${encab}<p class="banda">PARTE II</p>
     ${par('ANTECEDENTES PERSONALES:', txt(c, 'ANT_PERSONALES'))}${par('ANTECEDENTES FAMILIARES:', txt(c, 'ANT_FAMILIARES'))}${par('HÁBITOS PSICOBIOLÓGICOS:', txt(c, 'HABITOS'))}
     <p class="subt">EXAMEN FUNCIONAL</p>
     ${fun.map(([k, n]) => par(n + ':', k === 'GINE' ? (c.fem ? txt(c, 'EF_GINE') : '') : lim(g(k)) || (k === 'EF_OIDOS' ? 'NIEGA TINNITUS, HIPOACUSIA.' : ''))).join('')}</div>`;
@@ -1788,7 +1790,7 @@ function docHist(p, h){
     else if (n === reg && rt) regs.push([n, rt]);
     else { const t = lim(g(k)) || EXAMEN_BASE[k] || ''; if (t) regs.push([n, t]); }
   });
-  const hoja3 = `<div class="hoja"><p class="banda">PARTE III</p><p class="subt">EXAMEN FÍSICO</p>
+  const hoja3 = `<div class="hoja">${encab}<p class="banda">PARTE III</p><p class="subt">EXAMEN FÍSICO</p>
     ${sv.length || an.length ? `<p class="cen">${sv.join(' ; ')}${an.length ? (sv.length ? '<br>' : '') + an.join(' ; ') : ''}</p>` : ''}
     ${regs.map(([n, t]) => par(n + ':', t)).join('')}</div>`;
   return hoja1 + hoja2 + hoja3;
